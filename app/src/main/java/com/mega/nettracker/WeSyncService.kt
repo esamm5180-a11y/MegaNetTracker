@@ -44,7 +44,7 @@ class WeSyncService : Service() {
 
     data class WeAccount(val phone: String, val password: String)
 
-    // تجربة على خط أرضي واحد وخط موبايل واحد أولاً للتأكد من السرعة والنتيجة
+    // تجربة على نفس الخطين للتأكد من سحب الرصيد وتاريخ التجديد الصحيحين
     private val allAccounts = listOf(
         WeAccount("0402087368", "01007207529wo"),
         WeAccount("01555320760", "01007207529wo")
@@ -154,7 +154,6 @@ class WeSyncService : Service() {
             settings.loadWithOverviewMode = true
             settings.useWideViewPort = true
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-            // استخدام بصمة كروم سطح المكتب (Desktop) مثل التطبيق الآخر حتى يحمّل الموقع كل الخيارات والـ API فوراً
             settings.userAgentString = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
             webChromeClient = WebChromeClient()
             addJavascriptInterface(SyncJsBridge(), "SyncBridge")
@@ -192,23 +191,27 @@ class WeSyncService : Service() {
                 let stepState = 0;
                 let navClicks = 0;
                 let finished = false;
+                let loggedIn = false;
 
-                // اعتراض استجابات الشبكة (API) لقراءة الجيجات وتاريخ التجديد من السيرفر مباشرة
-                const inspectApiPayload = (text) => {
-                    if (finished || !text || text.length < 20) return;
+                // قراءة بيانات الاستهلاك من الـ API فقط بعد نجاح تسجيل الدخول
+                const inspectApiPayload = (urlStr, text) => {
+                    if (finished || !loggedIn || !text || text.length < 30) return;
+                    if (!/usage|balance|quota|offer|subscription|summary/i.test(urlStr)) return;
                     try {
-                        if (text.includes("remaining") || text.includes("Remaining") || text.includes("freeAmount") || text.includes("totalAmount")) {
-                            const remMatch = text.match(/"(?:remaining|freeAmount|remainingAmount|remainingQuota)"\s*:\s*"?([\d.]+)"?/i);
-                            if (remMatch) {
-                                let val = parseFloat(remMatch[1]);
-                                if (val > 50000) val = val / 1024.0;
-                                val = Math.round(val * 100) / 100;
-                                const expMatch = text.match(/"(?:renewalDate|expiryDate|endDate|nextRenewalDate)"\s*:\s*"([^"]+)"/i);
-                                const exp = expMatch ? expMatch[1] : "";
-                                if (val >= 0 && val < 10000) {
-                                    finished = true;
-                                    SyncBridge.onAccountSuccess(phone, val, exp);
-                                }
+                        const data = JSON.parse(text);
+                        const jsonStr = JSON.stringify(data);
+                        // البحث عن الجيجات المتبقية وتاريخ التجديد في رد السيرفر الحقيقي
+                        const remMatch = jsonStr.match(/"(?:remaining|freeAmount|remainingAmount|remainingQuota|remainingValue)"\s*:\s*"?([\d.]+)"?/i);
+                        if (remMatch) {
+                            let val = parseFloat(remMatch[1]);
+                            // تحويل من ميجابايت إلى جيجابايت لو الرقم كبير (مثلاً 250000 MB = 250 GB)
+                            if (val > 2500) val = val / 1024.0;
+                            val = Math.round(val * 100) / 100;
+                            const expMatch = jsonStr.match(/"(?:renewalDate|expiryDate|endDate|nextRenewalDate)"\s*:\s*"([^"]+)"/i);
+                            const exp = expMatch ? expMatch[1] : "";
+                            if (val >= 0 && val <= 2000) {
+                                finished = true;
+                                SyncBridge.onAccountSuccess(phone, val, exp);
                             }
                         }
                     } catch (e) {}
@@ -216,15 +219,16 @@ class WeSyncService : Service() {
 
                 const origFetch = window.fetch;
                 window.fetch = async function(...args) {
+                    const urlStr = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url ? args[0].url : "");
                     const res = await origFetch.apply(this, args);
-                    try { res.clone().text().then(inspectApiPayload); } catch (e) {}
+                    try { res.clone().text().then(t => inspectApiPayload(urlStr, t)); } catch (e) {}
                     return res;
                 };
 
                 const origOpen = XMLHttpRequest.prototype.open;
-                XMLHttpRequest.prototype.open = function() {
+                XMLHttpRequest.prototype.open = function(method, urlStr) {
                     this.addEventListener('load', function() {
-                        try { inspectApiPayload(this.responseText); } catch (e) {}
+                        try { inspectApiPayload(String(urlStr || ""), this.responseText); } catch (e) {}
                     });
                     return origOpen.apply(this, arguments);
                 };
@@ -259,8 +263,8 @@ class WeSyncService : Service() {
                         const shortText = bodyText.replace(/\s+/g, ' ').trim().slice(0, 140);
                         SyncBridge.updateHint(shortText);
 
-                        // تسجيل الخروج تلقائياً لو كان هناك حساب سابق مفتوح
-                        if (stepState === 0 && !url.includes("#/login") && (bodyText.includes("Sign Out") || bodyText.includes("تسجيل الخروج"))) {
+                        // تسجيل الخروج تلقائياً لو كان هناك حساب سابق مفتوح عند بدء الفحص
+                        if (stepState === 0 && !url.includes("/login") && (bodyText.includes("Sign Out") || bodyText.includes("تسجيل الخروج"))) {
                             const outBtn = Array.from(document.querySelectorAll("a, button, span, div"))
                                 .find(e => /^(Sign Out|Logout|تسجيل الخروج)$/i.test((e.innerText || "").trim()));
                             if (outBtn) {
@@ -270,12 +274,12 @@ class WeSyncService : Service() {
                             }
                         }
 
-                        if (url.includes("#/login") || document.querySelector("input[type='password']")) {
+                        if (url.includes("/login") || document.querySelector("input[type='password']")) {
+                            loggedIn = false;
                             const textInputs = Array.from(document.querySelectorAll("input[type='text'], input[type='tel'], input:not([type])"))
                                 .filter(el => el.offsetParent !== null && !el.disabled && !el.readOnly && !el.closest('.ant-select') && !el.closest('.ant-modal'));
                             const pwdInput = document.querySelector("input[type='password']");
 
-                            // التحقق من ظهور نافذة الكابتشا Verification
                             if (bodyText.includes("Verification") || bodyText.includes("Enter Code")) {
                                 SyncBridge.updateStage("اكتب كود الكابتشا الظاهر واضغط Ok");
                                 return;
@@ -323,27 +327,33 @@ class WeSyncService : Service() {
                             return;
                         }
 
-                        // داخل الحساب بعد الدخول بنجاح
+                        // تم تسجيل الدخول بنجاح ودخلنا صفحة الحساب!
+                        loggedIn = true;
+                        SyncBridge.updateStage("قراءة رصيد الباقة وتاريخ التجديد...");
+
                         const closeBtn = document.querySelector(".ant-modal-close, .ant-modal-close-x, button[aria-label='Close']");
                         if (closeBtn) realClick(closeBtn);
 
+                        // قراءة الجيجات المتبقية من النص الظاهر في صفحة الحساب
                         const gbMatch = bodyText.match(/(?:الإنترنت المنزلي|Home Internet|Internet|الإنترنت)[\s\S]{0,180}?([\d,]+(?:\.\d+)?)\s*(?:GB)?\s*(?:متبقية|Remaining)/i) ||
                                         bodyText.match(/([\d,]+(?:\.\d+)?)\s*(?:GB)?\s*(?:متبقية|Remaining)[\s\S]{0,140}?(?:الإنترنت المنزلي|Home Internet|Internet|الإنترنت)/i) ||
                                         bodyText.match(/([\d,]+(?:\.\d+)?)\s*GB\s*(?:متبقية|Remaining)/i);
 
                         if (gbMatch && !finished) {
-                            finished = true;
                             let gb = parseFloat(gbMatch[1].replace(/,/g, ""));
-                            if (gb > 50000) gb = gb / 1000.0;
+                            if (gb > 2500) gb = gb / 1024.0;
                             gb = Math.round(gb * 100) / 100;
 
-                            let expDate = "";
-                            const renMatch = bodyText.match(/(?:تاريخ التجديد|Renewal Date|Renew on|موعد التجديد)[^\dA-Za-z]{0,25}(\d{1,4}[-/]\d{1,2}[-/]\d{1,4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})/i);
-                            if (renMatch) expDate = renMatch[1];
+                            if (gb >= 0 && gb <= 2000) {
+                                finished = true;
+                                let expDate = "";
+                                const renMatch = bodyText.match(/(?:تاريخ التجديد|Renewal Date|Renew on|موعد التجديد)[^\dA-Za-z]{0,25}(\d{1,4}[-/]\d{1,2}[-/]\d{1,4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})/i);
+                                if (renMatch) expDate = renMatch[1];
 
-                            clearInterval(timer);
-                            SyncBridge.onAccountSuccess(phone, gb, expDate);
-                            return;
+                                clearInterval(timer);
+                                SyncBridge.onAccountSuccess(phone, gb, expDate);
+                                return;
+                            }
                         }
 
                         if (navClicks < 4) {
