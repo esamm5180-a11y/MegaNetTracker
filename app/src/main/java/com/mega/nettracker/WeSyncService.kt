@@ -44,9 +44,9 @@ class WeSyncService : Service() {
 
     data class WeAccount(val phone: String, val password: String)
 
-    // تجربة على خط أرضي واحد للتأكد من قراءة الجيجات وتاريخ الانتهاء بدقة
+    // تجربة على نفس الخط للتأكد من قراءة 1871 من الدائرة مباشرة
     private val allAccounts = listOf(
-        WeAccount("0402087368", "01007207529wo")
+        WeAccount("0402085503", "01007207529wo")
     )
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -188,47 +188,19 @@ class WeSyncService : Service() {
                 const pwd = "${acc.password}";
                 const isMobile = $isMobile;
                 let stepState = 0;
-                let navClicks = 0;
                 let finished = false;
-                let loggedIn = false;
-                let loginTimestamp = 0;
+                let capturedRem = -1;
+                let capturedExp = "";
+                let clickedDetails = false;
 
-                // اعتراض استجابات الشبكة الحقيقية فقط بعد الدخول الفعلي للحساب
+                // التقاط تاريخ الانتهاء من رد الـ API عند فتح Usage Details
                 const inspectApiPayload = (urlStr, text) => {
-                    if (finished || !loggedIn || !text || text.length < 40) return;
-                    if (Date.now() - loginTimestamp < 1500) return;
+                    if (finished || !text || text.length < 30) return;
                     if (!/offer|usage|balance|quota|subscriber|freeunit|detail/i.test(urlStr)) return;
-                    if (/config|setting|static|dictionary|lookup|menu|banner/i.test(urlStr)) return;
-
                     try {
-                        const data = JSON.parse(text);
-                        // البحث داخل مصفوفات الباقات (مثل detailedLineUsageList أو freeUnitList)
-                        const list = data?.body?.detailedLineUsageList ||
-                                     data?.body?.freeUnitList ||
-                                     data?.body?.offers ||
-                                     data?.detailedLineUsageList ||
-                                     data?.freeUnitList;
-
-                        if (Array.isArray(list) && list.length > 0) {
-                            let totalRem = 0;
-                            let bestExp = "";
-                            for (const item of list) {
-                                const remRaw = parseFloat(item.freeAmount ?? item.remainingAmount ?? item.remaining ?? item.remainingQuota ?? -1);
-                                const unit = String(item.measureUnit || item.unit || "").toUpperCase();
-                                if (!isNaN(remRaw) && remRaw >= 0) {
-                                    let gbVal = remRaw;
-                                    if (unit.includes("MB") || gbVal > 3000) gbVal = gbVal / 1024.0;
-                                    else if (unit.includes("KB")) gbVal = gbVal / (1024.0 * 1024.0);
-                                    totalRem += gbVal;
-                                }
-                                const expCandidate = item.renewalDate || item.expiryDate || item.endDate || item.nextRenewalDate || "";
-                                if (expCandidate && !bestExp) bestExp = String(expCandidate);
-                            }
-                            totalRem = Math.round(totalRem * 100) / 100;
-                            if (totalRem >= 0 && totalRem <= 5000) {
-                                finished = true;
-                                SyncBridge.onAccountSuccess(phone, totalRem, bestExp);
-                            }
+                        const expMatch = text.match(/"(?:renewalDate|expiryDate|endDate|nextRenewalDate)"\s*:\s*"(\d{4}-\d{2}-\d{2}|\d{2}[-/]\d{2}[-/]\d{4})"/i);
+                        if (expMatch && !capturedExp) {
+                            capturedExp = expMatch[1];
                         }
                     } catch (e) {}
                 };
@@ -291,7 +263,6 @@ class WeSyncService : Service() {
                         }
 
                         if (url.includes("/login") || document.querySelector("input[type='password']")) {
-                            loggedIn = false;
                             const textInputs = Array.from(document.querySelectorAll("input[type='text'], input[type='tel'], input:not([type])"))
                                 .filter(el => el.offsetParent !== null && !el.disabled && !el.readOnly && !el.closest('.ant-select') && !el.closest('.ant-modal'));
                             const pwdInput = document.querySelector("input[type='password']");
@@ -343,62 +314,56 @@ class WeSyncService : Service() {
                             return;
                         }
 
-                        // التأكد من الدخول الفعلي للحساب وظهور بيانات المستخدم
-                        if (!loggedIn) {
-                            loggedIn = true;
-                            loginTimestamp = Date.now();
-                        }
-                        SyncBridge.updateStage("قراءة رصيد الباقة وتاريخ التجديد...");
-
+                        // داخل الحساب: إغلاق أي نافذة منبثقة
                         const closeBtn = document.querySelector(".ant-modal-close, .ant-modal-close-x, button[aria-label='Close']");
                         if (closeBtn) realClick(closeBtn);
 
-                        // 1) قراءة نمط "1875.7 / 2000 GB" أو "GB 2000 / 1875.7"
-                        let totalGb = 0;
-                        let foundAny = false;
-                        const slashMatches = [...bodyText.matchAll(/([\d,]+(?:\.\d+)?)\s*\/\s*([\d,]+(?:\.\d+)?)\s*GB/gi)];
-                        for (const m of slashMatches) {
-                            const n1 = parseFloat(m[1].replace(/,/g, ""));
-                            const n2 = parseFloat(m[2].replace(/,/g, ""));
-                            const rem = Math.min(n1, n2);
-                            if (!isNaN(rem) && rem >= 0 && rem <= 5000) {
-                                totalGb += rem;
-                                foundAny = true;
-                            }
-                        }
-
-                        // 2) قراءة نمط "XXX GB متبقية / Remaining"
-                        if (!foundAny) {
-                            const remMatches = [...bodyText.matchAll(/([\d,]+(?:\.\d+)?)\s*GB\s*(?:متبقية|Remaining)/gi)];
-                            for (const m of remMatches) {
-                                const rem = parseFloat(m[1].replace(/,/g, ""));
-                                if (!isNaN(rem) && rem >= 0 && rem <= 5000) {
-                                    totalGb += rem;
-                                    foundAny = true;
+                        // 1) قراءة الرقم من دائرة Usage Overview مباشرة مثل: "1,871 Remaining" أو "1871.7 GB Remaining"
+                        if (capturedRem < 0) {
+                            const remMatch = bodyText.match(/(?:Home Internet|الإنترنت المنزلي|Mobile|الموبايل)?[\s\S]{0,60}?([\d,]+(?:\.\d+)?)\s*(?:GB)?\s*(?:Remaining|متبقية)/i);
+                            if (remMatch) {
+                                let val = parseFloat(remMatch[1].replace(/,/g, ""));
+                                if (!isNaN(val) && val >= 0 && val <= 10000) {
+                                    capturedRem = Math.round(val * 100) / 100;
+                                    SyncBridge.updateStage("تم التقاط الرصيد: " + capturedRem + " GB");
                                 }
                             }
                         }
 
-                        if (foundAny && !finished) {
-                            finished = true;
-                            totalGb = Math.round(totalGb * 100) / 100;
-
-                            let expDate = "";
-                            const renMatch = bodyText.match(/(?:تاريخ التجديد|تاريخ الانتهاء|Renewal Date|Expiry Date|Renew on|موعد التجديد)[^\dA-Za-z]{0,25}(\d{1,4}[-/]\d{1,2}[-/]\d{1,4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})/i);
-                            if (renMatch) expDate = renMatch[1];
-
-                            clearInterval(timer);
-                            SyncBridge.onAccountSuccess(phone, totalGb, expDate);
-                            return;
+                        // 2) البحث عن تاريخ التجديد/الانتهاء في النص الظاهر
+                        if (!capturedExp) {
+                            const renMatch = bodyText.match(/(?:تاريخ التجديد|تاريخ الانتهاء|Renewal Date|Expiry Date|Renew on|Expires on|End Date)[^\dA-Za-z]{0,25}(\d{1,4}[-/]\d{1,2}[-/]\d{1,4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})/i);
+                            if (renMatch) capturedExp = renMatch[1];
                         }
 
-                        if (navClicks < 4) {
-                            const moreBtn = Array.from(document.querySelectorAll("button, a, span, div"))
-                                .find(e => /^(More Details|المزيد من التفاصيل|التفاصيل|Usage|الاستهلاك|Family Group|مجموعة العائلة)$/i.test((e.innerText || "").trim()));
-                            if (moreBtn) {
-                                realClick(moreBtn);
-                                navClicks++;
-                                SyncBridge.updateStage("فتح " + moreBtn.innerText.trim());
+                        // 3) إذا تم التقاط الرصيد، نضغط Usage Details مرة واحدة لجلب تاريخ الانتهاء ثم نحفظ فوراً
+                        if (capturedRem >= 0) {
+                            if (!clickedDetails) {
+                                clickedDetails = true;
+                                const detailsBtn = Array.from(document.querySelectorAll("button, a, span, div"))
+                                    .find(e => /^(Usage Details|تفاصيل الاستخدام|More Details|المزيد من التفاصيل)$/i.test((e.innerText || "").trim()));
+                                if (detailsBtn) {
+                                    SyncBridge.updateStage("فتح Usage Details لجلب التاريخ...");
+                                    realClick(detailsBtn);
+                                    setTimeout(() => {
+                                        if (!finished) {
+                                            finished = true;
+                                            const lateBody = document.body ? document.body.innerText : "";
+                                            const lateRen = lateBody.match(/(?:تاريخ التجديد|تاريخ الانتهاء|Renewal Date|Expiry Date|Renew on|Expires on|End Date)[^\dA-Za-z]{0,25}(\d{1,4}[-/]\d{1,2}[-/]\d{1,4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})/i);
+                                            if (lateRen && !capturedExp) capturedExp = lateRen[1];
+                                            clearInterval(timer);
+                                            SyncBridge.onAccountSuccess(phone, capturedRem, capturedExp);
+                                        }
+                                    }, 3000);
+                                    return;
+                                }
+                            }
+
+                            if (!finished) {
+                                finished = true;
+                                clearInterval(timer);
+                                SyncBridge.onAccountSuccess(phone, capturedRem, capturedExp);
+                                return;
                             }
                         }
                     } catch (err) {}
