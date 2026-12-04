@@ -36,6 +36,7 @@ class WeSyncService : Service() {
     private var isFirebaseArray = true
     private var firebaseObjectKeys = mutableListOf<String>()
     private var currentStage = "تحميل صفحة الدخول"
+    private var lastScreenHint = ""
 
     private val baseDbUrl = "https://my-net-tracker-default-rtdb.firebaseio.com"
     private val tgToken = "8758932915:AAEt_RWVVzh7HBdk1naARW4UurodUPets-w"
@@ -163,7 +164,6 @@ class WeSyncService : Service() {
     private fun setupWebView() {
         hiddenWebView?.destroy()
         hiddenWebView = WebView(this).apply {
-            // إعطاء أبعاد شاشة موبايل حقيقية حتى يظهر موقع WE ويستجيب للنقر
             measure(
                 View.MeasureSpec.makeMeasureSpec(412, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(915, View.MeasureSpec.EXACTLY)
@@ -195,6 +195,7 @@ class WeSyncService : Service() {
         val match = findLineMatch(acc.phone)
         val lineTitle = match?.second?.optString("name")?.takeIf { it.isNotEmpty() } ?: acc.phone
         currentStage = "تحميل صفحة الدخول"
+        lastScreenHint = ""
 
         updateProgress("فحص (${currentIndex + 1}/${accountsToRun.size}): $lineTitle", currentIndex, accountsToRun.size)
 
@@ -211,8 +212,15 @@ class WeSyncService : Service() {
                 const phone = "${acc.phone}";
                 const pwd = "${acc.password}";
                 const isMobile = $isMobile;
-                let stepState = 0; // 0=init, 1=filling, 2=submitted
+                let stepState = 0;
                 let familyClicked = 0;
+
+                const realClick = (el) => {
+                    if (!el) return;
+                    el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+                    el.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true }));
+                    el.click();
+                };
 
                 const setNativeValue = (el, val) => {
                     if (!el) return;
@@ -228,56 +236,68 @@ class WeSyncService : Service() {
                     try {
                         const url = window.location.href;
                         const bodyText = document.body ? document.body.innerText : "";
+                        const shortText = bodyText.replace(/\s+/g, ' ').trim().slice(0, 120);
+                        SyncBridge.updateHint(shortText);
+
+                        if (stepState === 0 && (localStorage.length > 0 || sessionStorage.length > 0)) {
+                            localStorage.clear();
+                            sessionStorage.clear();
+                        }
 
                         if (url.includes("#/login") || document.querySelector("input[type='password']")) {
-                            SyncBridge.updateStage("إدخال بيانات الدخول");
                             const textInputs = Array.from(document.querySelectorAll("input[type='text'], input[type='tel'], input:not([type])"))
                                 .filter(el => el.offsetParent !== null && !el.disabled);
                             const pwdInput = document.querySelector("input[type='password']");
 
+                            if (stepState === 2) {
+                                const errEl = document.querySelector(".ant-form-item-explain-error, .ant-message-error, .ant-alert-error");
+                                if (errEl && errEl.innerText.trim()) {
+                                    SyncBridge.updateStage("رفض الدخول: " + errEl.innerText.trim());
+                                }
+                            }
+
                             if (textInputs.length > 0 && pwdInput && stepState === 0) {
                                 stepState = 1;
+                                SyncBridge.updateStage("إدخال رقم الخدمة");
                                 setNativeValue(textInputs[0], phone);
 
                                 if (!isMobile) {
                                     SyncBridge.updateStage("اختيار نوع الخدمة Internet");
                                     setTimeout(() => {
-                                        const drop = Array.from(document.querySelectorAll("div, span, .ant-select-selection-placeholder"))
-                                            .find(e => /^(Select type|اختر النوع)$/i.test((e.innerText || "").trim()));
-                                        if (drop) drop.click();
+                                        const drop = Array.from(document.querySelectorAll(".ant-select-selector, div, span"))
+                                            .find(e => /Select type|اختر النوع/i.test((e.innerText || "").trim()));
+                                        if (drop) realClick(drop);
 
                                         setTimeout(() => {
-                                            const opt = Array.from(document.querySelectorAll("li, div[role='option'], span, .ant-select-item-option-content"))
+                                            const opt = Array.from(document.querySelectorAll(".ant-select-item-option, li, div[role='option'], span"))
                                                 .find(e => /^(Internet|إنترنت منزلي|الإنترنت المنزلي)$/i.test((e.innerText || "").trim()));
-                                            if (opt) opt.click();
-                                        }, 500);
-                                    }, 400);
+                                            if (opt) realClick(opt);
+                                        }, 700);
+                                    }, 500);
                                 }
 
                                 setTimeout(() => {
-                                    SyncBridge.updateStage("كتابة كلمة المرور والدخول");
+                                    SyncBridge.updateStage("كتابة كلمة المرور");
                                     setNativeValue(pwdInput, pwd);
                                     setTimeout(() => {
                                         const btn = Array.from(document.querySelectorAll("button"))
                                             .find(b => /Login|تسجيل الدخول|دخول/i.test((b.innerText || "").trim()) && !b.disabled);
                                         if (btn) {
-                                            btn.click();
+                                            realClick(btn);
                                             stepState = 2;
                                             SyncBridge.updateStage("انتظار تحميل الرصيد بعد الدخول");
                                         }
-                                    }, 600);
-                                }, 1300);
+                                    }, 800);
+                                }, 1800);
                             }
                             return;
                         }
 
-                        // إغلاق النوافذ المنبثقة
                         const closeBtn = document.querySelector(".ant-modal-close, .ant-modal-close-x, button[aria-label='Close']");
-                        if (closeBtn) closeBtn.click();
+                        if (closeBtn) realClick(closeBtn);
 
-                        // البحث عن الجيجات المتبقية
-                        const gbMatch = bodyText.match(/(?:الإنترنت المنزلي|Home Internet)[\s\S]{0,140}?([\d,]+(?:\.\d+)?)\s*(?:متبقية|Remaining)/i) ||
-                                        bodyText.match(/([\d,]+(?:\.\d+)?)\s*(?:متبقية|Remaining)[\s\S]{0,100}?(?:الإنترنت المنزلي|Home Internet)/i) ||
+                        const gbMatch = bodyText.match(/(?:الإنترنت المنزلي|Home Internet)[\s\S]{0,160}?([\d,]+(?:\.\d+)?)\s*(?:متبقية|Remaining)/i) ||
+                                        bodyText.match(/([\d,]+(?:\.\d+)?)\s*(?:متبقية|Remaining)[\s\S]{0,120}?(?:الإنترنت المنزلي|Home Internet)/i) ||
                                         bodyText.match(/([\d,]+(?:\.\d+)?)\s*GB\s*(?:متبقية|Remaining)/i);
 
                         if (gbMatch) {
@@ -298,7 +318,7 @@ class WeSyncService : Service() {
                             const fam = Array.from(document.querySelectorAll("*"))
                                 .find(e => /^(Family Group|مجموعة العائلة|باقة العائلة)$/i.test((e.innerText || "").trim()));
                             if (fam) {
-                                fam.click();
+                                realClick(fam);
                                 familyClicked++;
                                 SyncBridge.updateStage("فتح باقة العائلة");
                             }
@@ -316,11 +336,12 @@ class WeSyncService : Service() {
         }
 
         accountTimeoutRunnable = Runnable {
-            recordFailure(acc.phone, lineTitle, "توقف عند: $currentStage")
+            val detail = if (lastScreenHint.isNotEmpty()) "$currentStage ($lastScreenHint)" else currentStage
+            recordFailure(acc.phone, lineTitle, detail)
             currentIndex++
-            processNextAccount()
+            handler.postDelayed({ processNextAccount() }, 3000)
         }
-        handler.postDelayed(accountTimeoutRunnable!!, 40000)
+        handler.postDelayed(accountTimeoutRunnable!!, 42000)
 
         hiddenWebView?.loadUrl("https://my.te.eg/echannel/#/login")
     }
@@ -329,6 +350,11 @@ class WeSyncService : Service() {
         @JavascriptInterface
         fun updateStage(stage: String) {
             currentStage = stage
+        }
+
+        @JavascriptInterface
+        fun updateHint(hint: String) {
+            lastScreenHint = hint
         }
 
         @JavascriptInterface
@@ -352,10 +378,10 @@ class WeSyncService : Service() {
                     }
                     updatedResults.put(item)
 
-                    handler.post {
+                    handler.postDelayed({
                         currentIndex++
                         processNextAccount()
-                    }
+                    }, 3000)
                 }
             }
         }
@@ -484,5 +510,13 @@ class WeSyncService : Service() {
             (url.openConnection() as HttpURLConnection).inputStream.close()
         } catch (_: Exception) {
         }
+    }
+
+    override fun onDestroy() {
+        accountTimeoutRunnable?.let { handler.removeCallbacks(it) }
+        handler.removeCallbacksAndMessages(null)
+        hiddenWebView?.destroy()
+        hiddenWebView = null
+        super.onDestroy()
     }
 }
