@@ -8,8 +8,8 @@ import android.content.Intent
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.view.View
 import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -44,7 +44,6 @@ class WeSyncService : Service() {
 
     data class WeAccount(val phone: String, val password: String)
 
-    // تجربة على خط أرضي واحد وخط موبايل واحد أولاً
     private val allAccounts = listOf(
         WeAccount("0402087368", "01007207529wo"),
         WeAccount("01555320760", "01007207529wo")
@@ -100,6 +99,7 @@ class WeSyncService : Service() {
     private fun updateProgress(text: String, progress: Int, max: Int) {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.notify(1, buildProgressNotification(text, progress, max))
+        MainActivity.updateLiveBanner(text)
     }
 
     private fun fetchFirebaseLines() {
@@ -144,13 +144,8 @@ class WeSyncService : Service() {
     @SuppressLint("SetJavaScriptEnabled")
     private fun setupWebView() {
         hiddenWebView?.destroy()
-        hiddenWebView = WebView(this).apply {
-            measure(
-                View.MeasureSpec.makeMeasureSpec(412, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(915, View.MeasureSpec.EXACTLY)
-            )
-            layout(0, 0, 412, 915)
-
+        val ctx = MainActivity.activeActivity ?: this
+        hiddenWebView = WebView(ctx).apply {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.databaseEnabled = true
@@ -158,8 +153,10 @@ class WeSyncService : Service() {
             settings.useWideViewPort = true
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
             settings.userAgentString = "Mozilla/5.0 (Linux; Android 13; SM-A536B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+            webChromeClient = WebChromeClient()
             addJavascriptInterface(SyncJsBridge(), "SyncBridge")
         }
+        MainActivity.attachLiveWebView(hiddenWebView!!)
     }
 
     private var accountTimeoutRunnable: Runnable? = null
@@ -178,7 +175,7 @@ class WeSyncService : Service() {
         currentStage = "تحميل صفحة الدخول"
         lastScreenHint = ""
 
-        updateProgress("فحص (${currentIndex + 1}/${accountsToRun.size}): $lineTitle", currentIndex, accountsToRun.size)
+        updateProgress("(${currentIndex + 1}/${accountsToRun.size}) $lineTitle — $currentStage", currentIndex, accountsToRun.size)
 
         val cm = android.webkit.CookieManager.getInstance()
         cm.removeAllCookies(null)
@@ -207,7 +204,6 @@ class WeSyncService : Service() {
                     el.click();
                 };
 
-                // دالة Chromium الأصلية لإدخال النص كأنه كيبورد حقيقي لكي يلتقطه Angular فوراً
                 const insertRealText = (el, val) => {
                     if (!el) return;
                     realClick(el);
@@ -240,13 +236,6 @@ class WeSyncService : Service() {
                                 .filter(el => el.offsetParent !== null && !el.disabled && !el.readOnly && !el.closest('.ant-select'));
                             const pwdInput = document.querySelector("input[type='password']");
 
-                            if (stepState === 2) {
-                                const errEl = document.querySelector(".ant-form-item-explain-error, .ant-message-error, .ant-alert-error");
-                                if (errEl && errEl.innerText.trim()) {
-                                    SyncBridge.updateStage("رفض الدخول: " + errEl.innerText.trim());
-                                }
-                            }
-
                             if (textInputs.length > 0 && pwdInput && stepState === 0) {
                                 stepState = 1;
                                 SyncBridge.updateStage("كتابة الرقم");
@@ -259,7 +248,7 @@ class WeSyncService : Service() {
                                         const btn = Array.from(document.querySelectorAll("button"))
                                             .find(b => /Sign In|Login|تسجيل الدخول|دخول/i.test((b.innerText || "").trim()));
                                         if (btn) {
-                                            SyncBridge.updateStage("الضغط على Sign In (" + (btn.disabled ? "معطل" : "مفعل") + ")");
+                                            SyncBridge.updateStage("ضغط Sign In");
                                             realClick(btn);
                                             stepState = 2;
                                         }
@@ -271,7 +260,7 @@ class WeSyncService : Service() {
                                     const currentSelectText = selectBox ? (selectBox.innerText || "").trim() : "";
 
                                     if (/Select Type/i.test(currentSelectText)) {
-                                        SyncBridge.updateStage("فتح قائمة Service Type");
+                                        SyncBridge.updateStage("فتح Service Type");
                                         realClick(selectBox);
 
                                         let tries = 0;
@@ -284,16 +273,14 @@ class WeSyncService : Service() {
                                             if (opt) {
                                                 clearInterval(waitOptions);
                                                 realClick(opt);
-                                                SyncBridge.updateStage("تم اختيار " + opt.innerText.trim());
+                                                SyncBridge.updateStage("اختيار " + opt.innerText.trim());
                                                 setTimeout(fillPasswordAndSubmit, 600);
                                             } else if (tries >= 8) {
                                                 clearInterval(waitOptions);
-                                                SyncBridge.updateStage("قائمة النوع ظهرت: No Data");
                                                 fillPasswordAndSubmit();
                                             }
                                         }, 500);
                                     } else {
-                                        SyncBridge.updateStage("النوع محدد: " + currentSelectText);
                                         fillPasswordAndSubmit();
                                     }
                                 }, 1800);
@@ -301,11 +288,9 @@ class WeSyncService : Service() {
                             return;
                         }
 
-                        // داخل الحساب بعد الدخول بنجاح
                         const closeBtn = document.querySelector(".ant-modal-close, .ant-modal-close-x, button[aria-label='Close']");
                         if (closeBtn) realClick(closeBtn);
 
-                        // البحث عن الجيجات المتبقية (سواء للإنترنت المنزلي أو باقة الموبايل)
                         const gbMatch = bodyText.match(/(?:الإنترنت المنزلي|Home Internet|Internet|الإنترنت)[\s\S]{0,180}?([\d,]+(?:\.\d+)?)\s*(?:GB)?\s*(?:متبقية|Remaining)/i) ||
                                         bodyText.match(/([\d,]+(?:\.\d+)?)\s*(?:GB)?\s*(?:متبقية|Remaining)[\s\S]{0,140}?(?:الإنترنت المنزلي|Home Internet|Internet|الإنترنت)/i) ||
                                         bodyText.match(/([\d,]+(?:\.\d+)?)\s*GB\s*(?:متبقية|Remaining)/i);
@@ -324,7 +309,6 @@ class WeSyncService : Service() {
                             return;
                         }
 
-                        // إذا لم تظهر الجيجات بعد في الصفحة الرئيسية للموبايل أو الأرضي، اضغط More Details أو Family Group
                         if (navClicks < 4) {
                             const moreBtn = Array.from(document.querySelectorAll("button, a, span, div"))
                                 .find(e => /^(More Details|المزيد من التفاصيل|التفاصيل|Usage|الاستهلاك|Family Group|مجموعة العائلة)$/i.test((e.innerText || "").trim()));
@@ -361,6 +345,8 @@ class WeSyncService : Service() {
         @JavascriptInterface
         fun updateStage(stage: String) {
             currentStage = stage
+            val acc = accountsToRun.getOrNull(currentIndex)
+            MainActivity.updateLiveBanner("(${currentIndex + 1}/${accountsToRun.size}) ${acc?.phone ?: ""} — $stage")
         }
 
         @JavascriptInterface
@@ -470,6 +456,7 @@ class WeSyncService : Service() {
     }
 
     private fun finishSyncAndNotify() {
+        MainActivity.hideLiveBrowser()
         hiddenWebView?.destroy()
         hiddenWebView = null
 
@@ -526,6 +513,7 @@ class WeSyncService : Service() {
     override fun onDestroy() {
         accountTimeoutRunnable?.let { handler.removeCallbacks(it) }
         handler.removeCallbacksAndMessages(null)
+        MainActivity.hideLiveBrowser()
         hiddenWebView?.destroy()
         hiddenWebView = null
         super.onDestroy()
