@@ -18,7 +18,6 @@
             --accent: #38bdf8;
             --accent-glow: rgba(56, 189, 248, 0.25);
             --accent-gradient: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-            --accent-cyan: #06b6d4;
             --danger: #ef4444;
             --danger-bg: rgba(239, 68, 68, 0.12);
             --warning: #f59e0b;
@@ -29,850 +28,175 @@
             --text-primary: #f8fafc;
             --text-secondary: #94a3b8;
             --border: rgba(255, 255, 255, 0.08);
-            --border-hover: rgba(56, 189, 248, 0.35);
             --radius-xl: 20px;
             --radius-md: 12px;
             --radius-sm: 8px;
-            --shadow-xl: 0 16px 36px -10px rgba(0, 0, 0, 0.8);
         }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: 'Cairo', system-ui, sans-serif;
-            -webkit-tap-highlight-color: transparent;
-        }
-
-        .mono {
-            font-family: 'JetBrains Mono', monospace !important;
-        }
-
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+        .mono { font-family: 'JetBrains Mono', monospace !important; }
         body {
             background-color: var(--bg-body);
-            background-image: 
-                radial-gradient(at 0% 0%, rgba(2, 132, 199, 0.12) 0px, transparent 45%),
-                radial-gradient(at 100% 100%, rgba(6, 182, 212, 0.08) 0px, transparent 45%);
+            background-image: radial-gradient(at 0% 0%, rgba(2, 132, 199, 0.12) 0px, transparent 45%), radial-gradient(at 100% 100%, rgba(6, 182, 212, 0.08) 0px, transparent 45%);
             color: var(--text-primary);
             padding: 14px;
             min-height: 100vh;
         }
-
-        .app-container {
-            max-width: 840px;
-            margin: 0 auto;
-        }
-
+        .app-container { max-width: 840px; margin: 0 auto; }
         header {
             background: linear-gradient(180deg, #0e1726 0%, #080d1a 100%);
             border: 1.5px solid rgba(56, 189, 248, 0.28);
             border-radius: var(--radius-xl);
             padding: 16px;
             margin-bottom: 16px;
-            box-shadow: 0 14px 32px -8px rgba(0, 0, 0, 0.75), 0 0 15px rgba(56, 189, 248, 0.08);
+            box-shadow: 0 14px 32px -8px rgba(0, 0, 0, 0.75);
             display: flex;
             flex-direction: column;
             gap: 12px;
             position: relative;
         }
-
-        header::before {
-            content: '';
-            position: absolute;
-            top: -1px;
-            left: 20px;
-            right: 20px;
-            height: 2px;
-            background: linear-gradient(90deg, transparent, var(--accent), transparent);
-        }
-
-        .header-top {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-        }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-
+        .header-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .brand { display: flex; align-items: center; gap: 12px; }
         .brand-icon {
-            width: 44px;
-            height: 44px;
-            background: var(--accent-gradient);
-            box-shadow: 0 4px 14px var(--accent-glow);
-            border-radius: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 20px;
-            color: white;
-            border: 1px solid rgba(255, 255, 255, 0.15);
+            width: 44px; height: 44px; background: var(--accent-gradient);
+            border-radius: 12px; display: flex; align-items: center; justify-content: center;
+            font-size: 20px; color: white; border: 1px solid rgba(255, 255, 255, 0.15);
         }
-
-        .brand-meta {
-            display: flex;
-            flex-direction: column;
-            gap: 1px;
-        }
-
-        .brand-meta h1 {
-            font-size: 19px;
-            font-weight: 800;
-            color: #ffffff;
-            letter-spacing: 0.3px;
-        }
-
-        .brand-note-pill {
-            font-size: 11.5px;
-            color: var(--accent);
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            gap: 4px;
-        }
-
-        .brand-lines-counter {
-            font-size: 11px;
-            color: var(--text-secondary);
-            font-weight: 700;
-            margin-top: 1px;
-            display: flex;
-            align-items: center;
-            gap: 4px;
-        }
-
-        .brand-lines-counter span {
-            color: var(--accent);
-        }
-
-        .role-pill {
-            font-size: 10px;
-            font-weight: 800;
-            padding: 3px 8px;
-            border-radius: 8px;
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-        }
-
-        .role-pill.admin {
-            background: rgba(16, 185, 129, 0.2);
-            color: #34d399;
-            border: 1px solid rgba(16, 185, 129, 0.4);
-        }
-
-        .role-pill.viewer {
-            background: rgba(56, 189, 248, 0.15);
-            color: var(--accent);
-            border: 1px solid rgba(56, 189, 248, 0.35);
-        }
-
-        .header-controls {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .control-row {
-            display: flex;
-            gap: 8px;
-            width: 100%;
-        }
-
+        .brand-meta { display: flex; flex-direction: column; gap: 1px; }
+        .brand-meta h1 { font-size: 19px; font-weight: 800; color: #ffffff; }
+        .brand-note-pill { font-size: 11.5px; color: var(--accent); font-weight: 700; }
+        .brand-lines-counter { font-size: 11px; color: var(--text-secondary); font-weight: 700; margin-top: 1px; }
+        .brand-lines-counter span { color: var(--accent); }
+        .role-pill { font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px; }
+        .role-pill.admin { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+        .role-pill.viewer { background: rgba(56, 189, 248, 0.15); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35); }
+        .header-controls { display: flex; flex-direction: column; gap: 8px; }
+        .control-row { display: flex; gap: 8px; width: 100%; }
         .btn-search-trigger {
-            background: var(--surface-inner);
-            color: var(--text-primary);
-            border: 1.5px solid rgba(56, 189, 248, 0.35);
-            border-radius: var(--radius-sm);
-            padding: 8px 10px;
-            font-size: 12px;
-            font-weight: 700;
-            cursor: pointer;
-            flex: 1.3;
-            min-width: 0;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            transition: all 0.2s ease;
+            background: var(--surface-inner); color: var(--text-primary);
+            border: 1.5px solid rgba(56, 189, 248, 0.35); border-radius: var(--radius-sm);
+            padding: 8px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+            flex: 1.3; min-width: 0; display: flex; align-items: center; justify-content: space-between;
         }
-
-        .btn-search-trigger:hover {
-            border-color: var(--accent);
-            background: rgba(56, 189, 248, 0.08);
-        }
-
         .btn {
-            border: none;
-            outline: none;
-            padding: 8px 10px;
-            border-radius: var(--radius-sm);
-            font-size: 12px;
-            font-weight: 800;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 5px;
-            transition: all 0.2s ease;
-            white-space: nowrap;
+            border: none; outline: none; padding: 8px 10px; border-radius: var(--radius-sm);
+            font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex;
+            align-items: center; justify-content: center; gap: 5px; white-space: nowrap;
         }
-
-        .btn:active {
-            transform: scale(0.97);
-        }
-
-        .btn-flex {
-            flex: 1;
-        }
-
-        .btn-sync-we {
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-            color: #ffffff;
-            border: 1.5px solid #34d399;
-            box-shadow: 0 4px 12px var(--success-glow);
-            flex: 1.2;
-        }
-
-        .btn-sync-report {
-            background: rgba(16, 185, 129, 0.14);
-            color: #34d399;
-            border: 1.5px solid rgba(16, 185, 129, 0.45);
-            flex: 0.9;
-        }
-
-        .btn-settings {
-            background: rgba(17, 24, 39, 0.85);
-            color: var(--text-primary);
-            border: 1.5px solid rgba(56, 189, 248, 0.38);
-            border-radius: var(--radius-sm);
-            flex: 0.9;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
-        }
-
-        .btn-pay {
-            background: rgba(3, 105, 161, 0.12);
-            color: #e2e8f0;
-            border: 1.5px solid rgba(56, 189, 248, 0.45);
-            border-radius: var(--radius-sm);
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-        }
-
-        .btn-pay.paid {
-            background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
-            color: #ffffff !important;
-            border-color: #34d399 !important;
-            box-shadow: 0 4px 14px var(--success-glow) !important;
-        }
-
-        .btn-extra {
-            background: rgba(2, 132, 199, 0.18);
-            color: var(--accent);
-            border: 1.5px solid rgba(56, 189, 248, 0.55);
-            border-radius: var(--radius-sm);
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-        }
-
-        .btn-early-renew {
-            background: rgba(245, 158, 11, 0.16);
-            color: #fbbf24;
-            border: 1.5px solid rgba(245, 158, 11, 0.55);
-            border-radius: var(--radius-sm);
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-        }
-
-        .btn-history {
-            background: rgba(245, 158, 11, 0.12);
-            color: #fbbf24;
-            border: 1.5px solid rgba(245, 158, 11, 0.45);
-            border-radius: var(--radius-sm);
-        }
-
-        .btn-accent {
-            background: var(--accent-gradient);
-            color: white;
-            box-shadow: 0 4px 12px var(--accent-glow);
-            border: 1.5px solid rgba(255, 255, 255, 0.25);
-            border-radius: var(--radius-sm);
-            flex: 1.4;
-        }
-
-        .btn-action-icon {
-            background: rgba(17, 24, 39, 0.85);
-            color: var(--text-secondary);
-            border: 1.5px solid rgba(56, 189, 248, 0.38);
-            border-radius: var(--radius-sm);
-            padding: 0 10px;
-            font-size: 12px;
-            flex: 0.8;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
-        }
-
-        .btn-action-icon.danger {
-            border-color: rgba(239, 68, 68, 0.45);
-        }
-
-        .alert-hub {
-            display: none;
-            background: var(--danger-bg);
-            border: 1px solid rgba(239, 68, 68, 0.35);
-            border-radius: var(--radius-md);
-            padding: 12px 14px;
-            margin-bottom: 16px;
-        }
-
-        .alert-hub.active {
-            display: block;
-        }
-
-        .alert-hub-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 8px;
-        }
-
-        .alert-hub-header h4 {
-            color: #fca5a5;
-            font-size: 12.5px;
-            font-weight: 800;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-
-        .alert-lines-list {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .alert-line-item {
-            background: rgba(3, 7, 18, 0.7);
-            border: 1px solid rgba(239, 68, 68, 0.25);
-            border-radius: var(--radius-sm);
-            padding: 8px 12px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        .alert-tag {
-            font-size: 10.5px;
-            padding: 2px 6px;
-            border-radius: 4px;
-            font-weight: 800;
-        }
-
-        .alert-tag.gb {
-            background: rgba(239, 68, 68, 0.25);
-            color: #fca5a5;
-        }
-
-        .alert-tag.days {
-            background: rgba(245, 158, 11, 0.25);
-            color: #fde68a;
-        }
-
+        .btn:active { transform: scale(0.97); }
+        .btn-flex { flex: 1; }
+        .btn-sync-we { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #fff; border: 1.5px solid #34d399; flex: 1.2; }
+        .btn-sync-report { background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1.5px solid rgba(16, 185, 129, 0.45); flex: 0.9; }
+        .btn-settings { background: rgba(17, 24, 39, 0.85); color: var(--text-primary); border: 1.5px solid rgba(56, 189, 248, 0.38); flex: 0.9; }
+        .btn-pay { background: rgba(3, 105, 161, 0.12); color: #e2e8f0; border: 1.5px solid rgba(56, 189, 248, 0.45); }
+        .btn-pay.paid { background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important; color: #fff !important; border-color: #34d399 !important; }
+        .btn-extra { background: rgba(2, 132, 199, 0.18); color: var(--accent); border: 1.5px solid rgba(56, 189, 248, 0.55); }
+        .btn-early-renew { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1.5px solid rgba(245, 158, 11, 0.55); }
+        .btn-history { background: rgba(245, 158, 11, 0.12); color: #fbbf24; border: 1.5px solid rgba(245, 158, 11, 0.45); }
+        .btn-accent { background: var(--accent-gradient); color: white; border: 1.5px solid rgba(255, 255, 255, 0.25); flex: 1.4; }
+        .btn-action-icon { background: rgba(17, 24, 39, 0.85); color: var(--text-secondary); border: 1.5px solid rgba(56, 189, 248, 0.38); flex: 0.8; }
+        .btn-action-icon.danger { border-color: rgba(239, 68, 68, 0.45); }
+        .alert-hub { display: none; background: var(--danger-bg); border: 1px solid rgba(239, 68, 68, 0.35); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 16px; }
+        .alert-hub.active { display: block; }
+        .alert-hub-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .alert-hub-header h4 { color: #fca5a5; font-size: 12.5px; font-weight: 800; }
+        .alert-lines-list { display: flex; flex-direction: column; gap: 6px; }
+        .alert-line-item { background: rgba(3, 7, 18, 0.7); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: var(--radius-sm); padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+        .alert-tag { font-size: 10.5px; padding: 2px 6px; border-radius: 4px; font-weight: 800; }
+        .alert-tag.gb { background: rgba(239, 68, 68, 0.25); color: #fca5a5; }
+        .alert-tag.days { background: rgba(245, 158, 11, 0.25); color: #fde68a; }
         .hero-card {
             background: linear-gradient(180deg, #0e1726 0%, #070d18 100%);
-            border: 1.5px solid rgba(56, 189, 248, 0.32);
-            border-radius: 22px;
-            padding: 18px 16px;
-            margin-bottom: 18px;
-            box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.85), 0 0 20px rgba(56, 189, 248, 0.08);
-            position: relative;
+            border: 1.5px solid rgba(56, 189, 248, 0.32); border-radius: 22px;
+            padding: 18px 16px; margin-bottom: 18px; position: relative;
         }
-
-        .hero-card::before {
-            content: '';
-            position: absolute;
-            top: -1px;
-            left: 20px;
-            right: 20px;
-            height: 2px;
-            background: linear-gradient(90deg, transparent, var(--accent), transparent);
-        }
-
-        .hero-top {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 12px;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        .live-chip {
-            background: var(--success-bg);
-            border: 1px solid rgba(16, 185, 129, 0.3);
-            color: #34d399;
-            font-size: 11px;
-            font-weight: 800;
-            padding: 4px 9px;
-            border-radius: 20px;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-        }
-
-        .live-dot {
-            width: 7px;
-            height: 7px;
-            background: var(--success);
-            border-radius: 50%;
-            box-shadow: 0 0 8px var(--success);
-            animation: pulse-dot 1.2s infinite;
-        }
-
-        @keyframes pulse-dot {
-            0%, 100% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(1.4); opacity: 0.5; }
-        }
-
-        .hero-middle-container {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            margin: 8px 0 10px 0;
-            width: 100%;
-        }
-
-        .hero-balance {
-            display: flex;
-            align-items: baseline;
-            gap: 6px;
-            flex: 1;
-            min-width: 0;
-            overflow: hidden;
-        }
-
-        .hero-balance .number {
-            font-size: 28px;
-            font-weight: 900;
-            color: #ffffff;
-            letter-spacing: -0.5px;
-            text-shadow: 0 0 16px rgba(56, 189, 248, 0.3);
-            white-space: nowrap;
-        }
-
-        .hero-balance .unit {
-            font-size: 13px;
-            color: var(--accent);
-            font-weight: 800;
-            white-space: nowrap;
-            margin-right: 2px;
-        }
-
-        .hero-side-actions {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-            width: 124px;
-            min-width: 124px;
-            max-width: 124px;
-            flex-shrink: 0;
-        }
-
-        .hero-side-actions .btn,
-        .hero-side-actions .card-address-badge {
-            width: 100% !important;
-            box-sizing: border-box !important;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 8px !important;
-            padding: 6px 8px !important;
-            font-size: 11px !important;
-            font-weight: 800 !important;
-        }
-
-        .card-address-badge {
-            background: rgba(3, 105, 161, 0.22);
-            border: 1.5px solid #38bdf8;
-            color: #f0f9ff;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .progress-container {
-            margin: 14px 0 12px 0;
-        }
-
-        .progress-header {
-            display: flex;
-            justify-content: space-between;
-            font-size: 11.5px;
-            font-weight: 700;
-            margin-bottom: 6px;
-        }
-
-        .progress-bar-bg {
-            height: 8px;
-            background: var(--surface-inner);
-            border-radius: 100px;
-            overflow: hidden;
-            border: 1px solid rgba(255, 255, 255, 0.05);
-        }
-
-        .progress-bar-fill {
-            height: 100%;
-            width: 0%;
-            background: linear-gradient(90deg, #0284c7 0%, #38bdf8 100%);
-            border-radius: 100px;
-            transition: width 0.3s ease;
-        }
-
-        .hero-details-container {
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
-            padding-top: 12px;
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .details-line {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 12px;
-            font-weight: 700;
-            color: var(--text-secondary);
-        }
-
-        .stepper-wrap {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-        }
-
-        .stepper-btn {
-            background: var(--surface-inner);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            color: #cbd5e1;
-            width: 22px;
-            height: 22px;
-            border-radius: 6px;
-            cursor: pointer;
-        }
-
-        .clickable-burn {
-            cursor: pointer;
-            border-bottom: 1px dashed rgba(56, 189, 248, 0.5);
-            color: #e2e8f0;
-        }
-
-        .all-lines-card {
-            background: linear-gradient(180deg, #0e1726 0%, #070d18 100%);
-            border: 1.5px solid rgba(255, 255, 255, 0.12);
-            border-radius: var(--radius-xl);
-            padding: 18px 16px;
-            margin-bottom: 24px;
-        }
-
-        .all-lines-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            cursor: pointer;
-            padding-bottom: 10px;
-        }
-
-        .sort-toggle-badge {
-            background: rgba(2, 132, 199, 0.15);
-            border: 1px solid rgba(2, 132, 199, 0.35);
-            color: var(--accent);
-            font-size: 11px;
-            font-weight: 800;
-            padding: 4px 8px;
-            border-radius: 8px;
-        }
-
-        .sort-selector-bar {
-            display: none;
-            grid-template-columns: 1fr 1fr 1fr;
-            gap: 6px;
-            background: var(--surface-inner);
-            border-radius: var(--radius-md);
-            padding: 6px;
-            margin-bottom: 12px;
-        }
-
-        .sort-selector-bar.active {
-            display: grid;
-        }
-
-        .sort-tab-btn {
-            background: transparent;
-            border: none;
-            color: var(--text-secondary);
-            font-size: 11px;
-            font-weight: 800;
-            padding: 7px 4px;
-            border-radius: 6px;
-            cursor: pointer;
-        }
-
-        .sort-tab-btn.active {
-            background: var(--accent-gradient);
-            color: #ffffff;
-        }
-
-        .lines-table {
-            width: 100%;
-            border-collapse: collapse;
-            text-align: right;
-        }
-
-        .lines-table th {
-            padding: 10px 12px;
-            font-size: 12px;
-            color: var(--text-secondary);
-            border-bottom: 1px solid var(--border);
-        }
-
-        .lines-table td {
-            padding: 10px 12px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-            font-size: 12.5px;
-        }
-
-        .lines-table tr:hover {
-            background: rgba(255, 255, 255, 0.03);
-            cursor: pointer;
-        }
-
-        .status-pill {
-            padding: 3px 8px;
-            border-radius: 16px;
-            font-size: 10.5px;
-            font-weight: 800;
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-        }
-
-        .status-pill.safe {
-            background: var(--success-bg);
-            color: #34d399;
-        }
-
-        .status-pill.danger {
-            background: var(--danger-bg);
-            color: #f87171;
-        }
-
-        .status-pill.paid-pending {
-            background: rgba(2, 132, 199, 0.15);
-            color: var(--accent);
-        }
-
-        .modal-overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.85);
-            backdrop-filter: blur(8px);
-            display: none;
-            align-items: center;
-            justify-content: center;
-            z-index: 1000;
-            padding: 16px;
-        }
-
-        .modal-overlay.active {
-            display: flex;
-        }
-
-        .app-modal {
-            background: #0b1120;
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 20px;
-            width: 100%;
-            max-width: 440px;
-            max-height: 92vh;
-            overflow-y: auto;
-            padding: 22px 20px;
-        }
-
-        .modal-avatar-wrap {
-            display: flex;
-            justify-content: center;
-            margin-bottom: 14px;
-            position: relative;
-        }
-
-        .modal-avatar {
-            width: 48px;
-            height: 48px;
-            background: var(--surface-inner);
-            border: 1px solid rgba(56, 189, 248, 0.35);
-            border-radius: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--accent);
-            font-size: 22px;
-        }
-
-        .modal-close-btn {
-            position: absolute;
-            top: -4px;
-            left: 0;
-            background: var(--surface-inner);
-            border: 1px solid var(--border);
-            width: 28px;
-            height: 28px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--text-secondary);
-            cursor: pointer;
-        }
-
-        .form-row {
-            margin-bottom: 12px;
-        }
-
-        .form-row label {
-            display: block;
-            font-size: 12px;
-            font-weight: 700;
-            color: #cbd5e1;
-            margin-bottom: 5px;
-        }
-
-        .form-input {
-            width: 100%;
-            background: var(--surface-inner);
-            border: 1.5px solid rgba(255, 255, 255, 0.08);
-            border-radius: 10px;
-            padding: 10px 12px;
-            font-size: 13px;
-            color: #fff;
-            outline: none;
-        }
-
-        .form-dual-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-bottom: 12px;
-        }
-
-        .modal-submit-btn {
-            width: 100%;
-            background: var(--accent-gradient);
-            color: white;
-            border: none;
-            padding: 11px;
-            border-radius: 10px;
-            font-size: 13.5px;
-            font-weight: 800;
-            cursor: pointer;
-            margin-top: 6px;
-        }
-
-        .settings-section-card {
-            background: var(--surface-inner);
-            border: 1px solid var(--border);
-            border-radius: var(--radius-md);
-            padding: 14px;
-            margin-bottom: 12px;
-        }
-
-        .history-list {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-            margin-top: 10px;
-            max-height: 280px;
-            overflow-y: auto;
-        }
-
-        .history-item {
-            background: var(--surface-inner);
-            border: 1px solid rgba(255, 255, 255, 0.06);
-            border-radius: 8px;
-            padding: 10px 12px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-
+        .hero-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+        .live-chip { background: var(--success-bg); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 20px; display: inline-flex; align-items: center; gap: 5px; }
+        .live-dot { width: 7px; height: 7px; background: var(--success); border-radius: 50%; }
+        .hero-middle-container { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 8px 0 10px 0; }
+        .hero-balance { display: flex; align-items: baseline; gap: 6px; flex: 1; min-width: 0; overflow: hidden; }
+        .hero-balance .number { font-size: 28px; font-weight: 900; color: #fff; white-space: nowrap; }
+        .hero-balance .unit { font-size: 13px; color: var(--accent); font-weight: 800; }
+        .hero-side-actions { display: flex; flex-direction: column; gap: 6px; width: 124px; flex-shrink: 0; }
+        .hero-side-actions .btn, .hero-side-actions .card-address-badge { width: 100%; display: flex; align-items: center; justify-content: center; border-radius: 8px; padding: 6px 8px; font-size: 11px; font-weight: 800; }
+        .card-address-badge { background: rgba(3, 105, 161, 0.22); border: 1.5px solid #38bdf8; color: #f0f9ff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .progress-container { margin: 14px 0 12px 0; }
+        .progress-header { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; margin-bottom: 6px; }
+        .progress-bar-bg { height: 8px; background: var(--surface-inner); border-radius: 100px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #0284c7 0%, #38bdf8 100%); border-radius: 100px; }
+        .hero-details-container { border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+        .details-line { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: var(--text-secondary); }
+        .stepper-wrap { display: inline-flex; align-items: center; gap: 4px; }
+        .stepper-btn { background: var(--surface-inner); border: 1px solid rgba(255, 255, 255, 0.12); color: #cbd5e1; width: 22px; height: 22px; border-radius: 6px; cursor: pointer; }
+        .clickable-burn { cursor: pointer; border-bottom: 1px dashed rgba(56, 189, 248, 0.5); color: #e2e8f0; }
+        .all-lines-card { background: linear-gradient(180deg, #0e1726 0%, #070d18 100%); border: 1.5px solid rgba(255, 255, 255, 0.12); border-radius: var(--radius-xl); padding: 18px 16px; margin-bottom: 24px; }
+        .all-lines-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; padding-bottom: 10px; }
+        .sort-toggle-badge { background: rgba(2, 132, 199, 0.15); border: 1px solid rgba(2, 132, 199, 0.35); color: var(--accent); font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 8px; }
+        .sort-selector-bar { display: none; grid-template-columns: 1fr 1fr 1fr; gap: 6px; background: var(--surface-inner); border-radius: var(--radius-md); padding: 6px; margin-bottom: 12px; }
+        .sort-selector-bar.active { display: grid; }
+        .sort-tab-btn { background: transparent; border: none; color: var(--text-secondary); font-size: 11px; font-weight: 800; padding: 7px 4px; border-radius: 6px; cursor: pointer; }
+        .sort-tab-btn.active { background: var(--accent-gradient); color: #fff; }
+        .lines-table { width: 100%; border-collapse: collapse; text-align: right; }
+        .lines-table th { padding: 10px 8px; font-size: 11.5px; color: var(--text-secondary); border-bottom: 1px solid var(--border); }
+        .lines-table td { padding: 10px 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.04); font-size: 12px; }
+        .lines-table tr:hover { background: rgba(255, 255, 255, 0.03); cursor: pointer; }
+        .status-pill { padding: 3px 8px; border-radius: 16px; font-size: 10.5px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; }
+        .status-pill.safe { background: var(--success-bg); color: #34d399; }
+        .status-pill.danger { background: var(--danger-bg); color: #f87171; }
+        .status-pill.paid-pending { background: rgba(2, 132, 199, 0.15); color: var(--accent); }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
+        .modal-overlay.active { display: flex; }
+        .app-modal { background: #0b1120; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 20px; width: 100%; max-width: 440px; max-height: 92vh; overflow-y: auto; padding: 22px 20px; }
+        .modal-avatar-wrap { display: flex; justify-content: center; margin-bottom: 14px; position: relative; }
+        .modal-avatar { width: 48px; height: 48px; background: var(--surface-inner); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 14px; display: flex; align-items: center; justify-content: center; color: var(--accent); font-size: 22px; }
+        .modal-close-btn { position: absolute; top: -4px; left: 0; background: var(--surface-inner); border: 1px solid var(--border); width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); cursor: pointer; }
+        .form-row { margin-bottom: 12px; }
+        .form-row label { display: block; font-size: 12px; font-weight: 700; color: #cbd5e1; margin-bottom: 5px; }
+        .form-input { width: 100%; background: var(--surface-inner); border: 1.5px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: #fff; outline: none; }
+        .form-dual-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+        .modal-submit-btn { width: 100%; background: var(--accent-gradient); color: white; border: none; padding: 11px; border-radius: 10px; font-size: 13.5px; font-weight: 800; cursor: pointer; margin-top: 6px; }
+        .settings-section-card { background: var(--surface-inner); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px; margin-bottom: 12px; }
+        .history-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; max-height: 280px; overflow-y: auto; }
+        .history-item { background: var(--surface-inner); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 8px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; }
         .history-item.extra { border-right: 3px solid var(--accent); }
         .history-item.renewal { border-right: 3px solid var(--success); }
         .history-item.payment { border-right: 3px solid #38bdf8; }
         .history-item.failed { border-right: 3px solid var(--danger); }
-
         .toast-notify {
-            position: fixed;
-            bottom: 24px;
-            left: 50%;
-            transform: translateX(-50%) translateY(100px);
-            background: #0f172a;
-            color: #fff;
-            border: 1px solid var(--accent);
-            padding: 10px 20px;
-            border-radius: 30px;
-            font-size: 12.5px;
-            font-weight: 800;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            z-index: 2000;
-            opacity: 0;
-            transition: all 0.3s ease;
-            pointer-events: none;
+            position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(100px);
+            background: #0f172a; color: #fff; border: 1px solid var(--accent); padding: 10px 20px;
+            border-radius: 30px; font-size: 12.5px; font-weight: 800; display: flex; align-items: center;
+            gap: 8px; z-index: 2000; opacity: 0; transition: all 0.3s ease; pointer-events: none;
         }
-
-        .toast-notify.show {
-            transform: translateX(-50%) translateY(0);
-            opacity: 1;
-        }
+        .toast-notify.show { transform: translateX(-50%) translateY(0); opacity: 1; }
     </style>
 </head>
 <body>
 
 <div class="app-container">
-
     <header>
         <div class="header-top">
             <div class="brand">
-                <div class="brand-icon">
-                    <i class="fa-solid fa-wifi"></i>
-                </div>
+                <div class="brand-icon"><i class="fa-solid fa-wifi"></i></div>
                 <div class="brand-meta">
                     <div style="display:flex; align-items:center; gap:8px;">
                         <h1 id="headerTitle">--</h1>
                         <span id="roleBadgeIndicator" class="role-pill admin">أدمن (متحكم)</span>
                     </div>
                     <div class="brand-note-pill" id="headerNote">مزامنة تلقائية + إشعارات</div>
-                    <div class="brand-lines-counter">
-                        إجمالي الخطوط: <span id="totalLinesCounter" class="mono">0</span>
-                    </div>
+                    <div class="brand-lines-counter">إجمالي الخطوط: <span id="totalLinesCounter" class="mono">0</span></div>
                 </div>
             </div>
         </div>
 
         <div class="header-controls">
             <div class="control-row">
-                <button class="btn btn-sync-we" onclick="triggerNativeWeSync(false)">
+                <button type="button" class="btn btn-sync-we" onclick="triggerNativeWeSync(false)">
                     <i class="fa-solid fa-arrows-rotate"></i> <span>مزامنة WE الآن</span>
                 </button>
-
-                <button class="btn btn-sync-report" onclick="openSyncReportModal()">
+                <button type="button" class="btn btn-sync-report" onclick="openSyncReportModal()">
                     <i class="fa-solid fa-file-lines"></i> <span>تقرير الفحص</span>
                 </button>
             </div>
-
             <div class="control-row">
                 <button type="button" class="btn-search-trigger" id="lineSearchTriggerBtn" onclick="openSearchModal()">
                     <div style="display: flex; align-items: center; gap: 8px; overflow: hidden;">
@@ -881,28 +205,13 @@
                     </div>
                     <span style="font-size: 10px; background: rgba(255,255,255,0.08); padding: 2px 6px; border-radius: 4px; color: var(--text-secondary);">بحث</span>
                 </button>
-
-                <button class="btn btn-history" onclick="openHistoryModal()">
-                    <i class="fa-solid fa-clock-rotate-left"></i> <span>السجل</span>
-                </button>
-
-                <button class="btn btn-settings" onclick="openSettingsModal()">
-                    <i class="fa-solid fa-gear"></i> <span>الإعدادات</span>
-                </button>
+                <button type="button" class="btn btn-history" onclick="openHistoryModal()"><i class="fa-solid fa-clock-rotate-left"></i> <span>السجل</span></button>
+                <button type="button" class="btn btn-settings" onclick="openSettingsModal()"><i class="fa-solid fa-gear"></i> <span>الإعدادات</span></button>
             </div>
-
             <div class="control-row">
-                <button class="btn btn-accent" onclick="openAddModal()">
-                    <i class="fa-solid fa-plus"></i> إضافة خط
-                </button>
-
-                <button class="btn btn-action-icon" onclick="openEditModal()">
-                    <i class="fa-solid fa-pen-to-square"></i> <span>تعديل</span>
-                </button>
-
-                <button class="btn btn-action-icon danger" onclick="onDeleteLine()">
-                    <i class="fa-solid fa-trash"></i> <span>حذف</span>
-                </button>
+                <button type="button" class="btn btn-accent" onclick="openAddModal()"><i class="fa-solid fa-plus"></i> إضافة خط</button>
+                <button type="button" class="btn btn-action-icon" onclick="openEditModal()"><i class="fa-solid fa-pen-to-square"></i> <span>تعديل</span></button>
+                <button type="button" class="btn btn-action-icon danger" onclick="onDeleteLine()"><i class="fa-solid fa-trash"></i> <span>حذف</span></button>
             </div>
         </div>
     </header>
@@ -917,9 +226,769 @@
 
     <div class="hero-card">
         <div class="hero-top">
-            <div>
-                <span class="live-chip"><span class="live-dot"></span> مباشر بالثانية</span>
-            </div>
+            <div><span class="live-chip"><span class="live-dot"></span> مباشر بالثانية</span></div>
             <div style="display: flex; gap: 8px; align-items: center;">
                 <span class="live-chip mono" id="heroLineBadge" style="background: rgba(2, 132, 199, 0.15); color: var(--accent); border-color: rgba(2, 132, 199, 0.35); font-weight: 800;">------</span>
-                <span class="live-chip" id
+                <span class="live-chip" id="paymentStatusBadge" style="display: none; background: rgba(16, 185, 129, 0.15); color: #34d399;"><i class="fa-solid fa-check-double"></i> تم الدفع</span>
+                <span class="live-chip" id="daysBadge">--</span>
+            </div>
+        </div>
+
+        <div style="color: var(--text-secondary); font-size: 12px; font-weight: 700;">الرصيد الحي المتبقي</div>
+        
+        <div class="hero-middle-container">
+            <div class="hero-balance">
+                <span class="number mono" id="liveBalanceDisplay">0.000</span>
+                <span class="unit">GB</span>
+            </div>
+            <div class="hero-side-actions">
+                <div class="card-address-badge"><i class="fa-solid fa-location-dot"></i> <span id="heroCardAddressText">العنوان</span></div>
+                <button type="button" class="btn btn-extra" onclick="openExtraQuotaModal()"><i class="fa-solid fa-plus-circle"></i> <span>كوتة إضافية</span></button>
+                <button type="button" class="btn btn-early-renew" onclick="triggerEarlyRenewal()"><i class="fa-solid fa-rotate"></i> <span>تجديد مبكر</span></button>
+                <button type="button" class="btn btn-pay" id="paySubscriptionBtn" onclick="togglePaymentStatus()"><i class="fa-solid fa-circle-check"></i> <span id="payBtnLabel">دفع الاشتراك</span></button>
+            </div>
+        </div>
+
+        <div class="progress-container">
+            <div class="progress-header">
+                <span>نسبة الرصيد المتبقي</span>
+                <strong class="mono" id="percentageText" style="color: var(--accent);">0.00%</strong>
+            </div>
+            <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFillBar"></div></div>
+        </div>
+
+        <div class="hero-details-container">
+            <div class="details-line">
+                <span id="monthlyTotalDisplay" style="font-weight: 800;">الباقة: 0 GB</span>
+                <span style="display: inline-flex; align-items: center; gap: 6px;">
+                    <span id="dailyBurnDisplay" class="clickable-burn" onclick="promptEditDailyRate()">السحب: 0 GB/يوم</span>
+                    <span class="stepper-wrap">
+                        <button type="button" class="stepper-btn" onclick="stepDailyRate(-0.5)">-</button>
+                        <button type="button" class="stepper-btn" onclick="stepDailyRate(+0.5)">+</button>
+                    </span>
+                </span>
+            </div>
+            <div class="details-line">
+                <span id="alertDaysDisplay">حد الأيام: 0 أيام</span>
+                <span id="alertGBDisplay">حد الجيجات: 0 GB</span>
+                <span id="expiryDateDisplay">الانتهاء: --</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="all-lines-card">
+        <div class="all-lines-header" onclick="toggleSortBar()">
+            <h3><i class="fa-solid fa-list-check" style="color: var(--accent);"></i> <span>حالة جميع الخطوط</span></h3>
+            <div class="sort-toggle-badge"><span id="sortModeLabel">الأعلى سحباً</span></div>
+        </div>
+        <div class="sort-selector-bar" id="sortSelectorBar">
+            <button type="button" class="sort-tab-btn active" id="tab-burn" onclick="changeSortMode('burn')">الأعلى سحباً</button>
+            <button type="button" class="sort-tab-btn" id="tab-gb" onclick="changeSortMode('gb')">قرب انتهاء الجيجات</button>
+            <button type="button" class="sort-tab-btn" id="tab-date" onclick="changeSortMode('date')">قرب انتهاء التاريخ</button>
+        </div>
+        <div style="overflow-x: auto;">
+            <table class="lines-table">
+                <thead>
+                    <tr>
+                        <th>الخط</th><th>العنوان</th><th>الرصيد الحي (GB)</th><th>السحب (GB/يوم)</th><th>الأيام</th><th>الاشتراك</th><th>الحالة</th>
+                    </tr>
+                </thead>
+                <tbody id="allLinesTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- تقرير مزامنة WE -->
+<div class="modal-overlay" id="syncReportModalOverlay">
+    <div class="app-modal" style="max-width: 460px;">
+        <div class="modal-avatar-wrap">
+            <button type="button" class="modal-close-btn" onclick="closeSyncReportModal()"><i class="fa-solid fa-xmark"></i></button>
+            <div class="modal-avatar" style="color: #34d399;"><i class="fa-solid fa-file-lines"></i></div>
+        </div>
+        <h3 style="text-align: center; font-size: 15px; margin-bottom: 4px; font-weight: 800;">تقرير آخر مزامنة مع موقع WE</h3>
+        <div id="syncReportTimeLabel" style="text-align: center; font-size: 11px; color: var(--text-secondary); margin-bottom: 12px;">--</div>
+        <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+            <button type="button" class="btn btn-flex btn-sync-we" onclick="closeSyncReportModal(); triggerNativeWeSync(false);"><i class="fa-solid fa-arrows-rotate"></i> فحص الكل (22 خط)</button>
+            <button type="button" class="btn btn-flex btn-early-renew" onclick="closeSyncReportModal(); triggerNativeWeSync(true);"><i class="fa-solid fa-rotate-right"></i> إعادة الفاشلين</button>
+        </div>
+        <h4 style="font-size: 12.5px; color: #f87171; margin-bottom: 6px;">⚠️ الخطوط التي لم تتحدث:</h4>
+        <div id="syncFailedListContainer" class="history-list" style="max-height: 150px; margin-bottom: 12px;"></div>
+        <h4 style="font-size: 12.5px; color: #34d399; margin-bottom: 6px;">✅ الخطوط المحدّثة بنجاح:</h4>
+        <div id="syncUpdatedListContainer" class="history-list" style="max-height: 180px;"></div>
+    </div>
+</div>
+
+<!-- البحث السريع -->
+<div class="modal-overlay" id="searchLinesModalOverlay">
+    <div class="app-modal" style="max-width: 400px;">
+        <div class="modal-avatar-wrap">
+            <button type="button" class="modal-close-btn" onclick="closeSearchModal()"><i class="fa-solid fa-xmark"></i></button>
+            <div class="modal-avatar"><i class="fa-solid fa-magnifying-glass"></i></div>
+        </div>
+        <h3 style="text-align: center; font-size: 15px; margin-bottom: 12px; font-weight: 800;">البحث واختيار الخط</h3>
+        <div class="form-row"><input type="text" id="linesSearchQuickInput" class="form-input" placeholder="اكتب اسم الخط أو العنوان أو الرقم..." oninput="renderQuickSearchResults(this.value)"></div>
+        <div id="quickSearchResultsList" class="history-list"></div>
+    </div>
+</div>
+
+<!-- السجل -->
+<div class="modal-overlay" id="historyModalOverlay">
+    <div class="app-modal" style="max-width: 450px;">
+        <div class="modal-avatar-wrap">
+            <button type="button" class="modal-close-btn" onclick="closeHistoryModal()"><i class="fa-solid fa-xmark"></i></button>
+            <div class="modal-avatar" style="color: #fbbf24;"><i class="fa-solid fa-clock-rotate-left"></i></div>
+        </div>
+        <h3 style="text-align: center; font-size: 15px; margin-bottom: 4px; font-weight: 800;">سجل الحركات العام</h3>
+        <div class="form-row" style="margin-bottom: 8px;"><select id="historyFilterSelect" class="form-input" onchange="renderGlobalHistoryList(this.value)"></select></div>
+        <div id="historyListContainer" class="history-list"></div>
+        <button type="button" class="btn btn-pay" style="width: 100%; margin-top: 14px; color: var(--danger);" onclick="clearAllHistory()"><i class="fa-solid fa-trash"></i> مسح السجل بالكامل</button>
+    </div>
+</div>
+
+<!-- الإعدادات -->
+<div class="modal-overlay" id="settingsModalOverlay">
+    <div class="app-modal" style="max-width: 440px;">
+        <div class="modal-avatar-wrap">
+            <button type="button" class="modal-close-btn" onclick="closeSettingsModal()"><i class="fa-solid fa-xmark"></i></button>
+            <div class="modal-avatar"><i class="fa-solid fa-gear"></i></div>
+        </div>
+        <h3 style="text-align: center; font-size: 15px; margin-bottom: 14px; font-weight: 800;">إعدادات النظام والأمان</h3>
+        <div class="settings-section-card" style="border: 1.5px solid #10b981;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <div>
+                    <strong style="font-size: 13px; color: #34d399;">جهاز التحكم الأساسي (Admin)</strong>
+                    <div style="font-size: 11px; color: var(--text-secondary);">تفعيل صلاحية التعديل والحذف</div>
+                </div>
+                <input type="checkbox" id="adminToggleCheckbox" style="transform: scale(1.4);" onchange="toggleAdminPermission(this.checked)">
+            </div>
+        </div>
+        <div class="settings-section-card">
+            <div class="form-row"><label>رابط قاعدة بيانات Firebase URL</label><input type="text" id="firebaseUrlInput" class="form-input mono"></div>
+            <button type="button" class="modal-submit-btn" onclick="saveCloudSettings()">حفظ رابط السحابة وتحديث البيانات</button>
+        </div>
+        <div class="settings-section-card">
+            <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+                <button type="button" class="btn btn-flex btn-pay" onclick="copyBackupToClipboard()">نسخ البيانات</button>
+                <button type="button" class="btn btn-flex btn-pay" onclick="applyRestoreFromInput()">استعادة المكتوب</button>
+            </div>
+            <textarea id="backupDataArea" class="form-input mono" rows="3" placeholder="كود النسخة الاحتياطية"></textarea>
+        </div>
+        <div class="settings-section-card">
+            <div class="form-row"><label>توكن البوت (Bot Token)</label><input type="text" id="tgBotTokenInput" class="form-input mono"></div>
+            <div class="form-row"><label>معرّف المحادثة (Chat ID)</label><input type="text" id="tgChatIdInput" class="form-input mono"></div>
+            <div style="display: flex; gap: 8px; margin-top: 8px;">
+                <button type="button" class="btn btn-flex" style="background: var(--telegram); color: white;" onclick="saveTelegramSettings()">حفظ الربط</button>
+                <button type="button" class="btn btn-flex btn-pay" onclick="testTelegramMessage()">تجربة إرسال</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- كوتة إضافية -->
+<div class="modal-overlay" id="extraQuotaModalOverlay">
+    <div class="app-modal" style="max-width: 380px;">
+        <div class="modal-avatar-wrap">
+            <button type="button" class="modal-close-btn" onclick="closeExtraQuotaModal()"><i class="fa-solid fa-xmark"></i></button>
+            <div class="modal-avatar"><i class="fa-solid fa-plus-circle"></i></div>
+        </div>
+        <h3 style="text-align: center; font-size: 15px; margin-bottom: 8px; font-weight: 800;">إضافة كوتة إضافية</h3>
+        <p style="text-align: center; font-size: 12px; color: var(--text-secondary); margin-bottom: 16px;" id="extraModalSubtitle">للخط الحالي</p>
+        <form onsubmit="applyQuickExtraQuota(event)">
+            <div class="form-row"><label>حجم الكوتة (GB)</label><input type="number" step="any" id="quickExtraInput" value="2000" class="form-input" required></div>
+            <button type="submit" class="modal-submit-btn">تنزيل الكوتة وحفظها سحابياً</button>
+        </form>
+    </div>
+</div>
+
+<!-- إضافة وتعديل الخط -->
+<div class="modal-overlay" id="appModalOverlay">
+    <div class="app-modal">
+        <div class="modal-avatar-wrap">
+            <button type="button" class="modal-close-btn" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
+            <div class="modal-avatar"><i class="fa-solid fa-pen-to-square"></i></div>
+        </div>
+        <h3 id="modalHeading" style="text-align: center; font-size: 15px; margin-bottom: 16px; font-weight: 800;">تعديل بيانات الخط</h3>
+        <form id="lineDataForm" onsubmit="saveLineData(event)">
+            <input type="hidden" id="formIndexKey" value="-1">
+            <div class="form-row"><label>اسم الخط</label><input type="text" id="inputLineName" class="form-input" required></div>
+            <div class="form-row"><label>العنوان</label><input type="text" id="inputLineAddress" class="form-input"></div>
+            <div class="form-row"><label>رقم WE</label><input type="text" id="inputWeServiceNumber" class="form-input mono"></div>
+            <div class="form-row"><label>ملاحظات</label><input type="text" id="inputLineNote" class="form-input"></div>
+            <div class="form-row"><label style="color: var(--accent);">الرصيد الفعلي (GB)</label><input type="number" step="any" id="inputCurrentBalance" class="form-input" required></div>
+            <div class="form-row"><label>السحب اليومي (GB/يوم)</label><input type="number" step="any" id="inputDailyManual" class="form-input" required></div>
+            <div class="form-row"><label>الباقة الشهرية (GB)</label><input type="number" step="any" id="inputMonthlyPackage" class="form-input" required></div>
+            <div class="form-dual-row">
+                <div><label>حد الجيجات (GB)</label><input type="number" step="any" id="inputAlertGB" class="form-input" required></div>
+                <div><label>حد الأيام (يوم)</label><input type="number" id="inputAlertDays" class="form-input" min="1" max="30" required></div>
+            </div>
+            <div class="form-row"><label>تاريخ الانتهاء</label><input type="date" id="inputExpiryDate" class="form-input" required></div>
+            <button type="submit" class="modal-submit-btn">حفظ الخط ونشره للأجهزة</button>
+        </form>
+    </div>
+</div>
+
+<div class="toast-notify" id="toastBox"><i class="fa-solid fa-circle-check" id="toastIcon"></i><span id="toastMsg">تم</span></div>
+
+<script>
+    const SECONDS_IN_DAY = 86400;
+    const PRIMARY_STORAGE_KEY = 'WE_NET_TRACKER_MASTER_DATA';
+    const GLOBAL_HISTORY_KEY = 'WE_NET_TRACKER_GLOBAL_HISTORY';
+    const SENT_ALERTS_KEY = 'NET_TRACKER_SENT_ALERTS_MAP';
+    const ADMIN_PERM_KEY = 'NET_TRACKER_IS_ADMIN_DEVICE';
+    const DEFAULT_FIREBASE_URL = "https://my-net-tracker-default-rtdb.firebaseio.com";
+
+    if (localStorage.getItem(ADMIN_PERM_KEY) === null) localStorage.setItem(ADMIN_PERM_KEY, 'true');
+    let isMasterAdmin = (localStorage.getItem(ADMIN_PERM_KEY) === 'true');
+    let canSendLiveAlerts = false;
+    setTimeout(() => { canSendLiveAlerts = true; }, 5000);
+    let sentAlertsMap = JSON.parse(localStorage.getItem(SENT_ALERTS_KEY)) || {};
+
+    function triggerNativeWeSync(onlyFailed = false) {
+        if (typeof AndroidAPI !== 'undefined' && AndroidAPI.startWeSync) {
+            AndroidAPI.startWeSync(onlyFailed);
+            showToast(onlyFailed ? "🔄 جاري إعادة محاولة الفاشلين..." : "🚀 بدأت مزامنة 22 خط WE (تابع شريط الإشعارات)");
+        } else {
+            showToast("ميزة المزامنة تعمل داخل تطبيق الأندرويد", true);
+        }
+    }
+
+    function openSyncReportModal() {
+        let reportData = { time: "لا يوجد فحص مسجل بعد", updated: [], failed: [] };
+        if (typeof AndroidAPI !== 'undefined' && AndroidAPI.getLastSyncReport) {
+            try { reportData = JSON.parse(AndroidAPI.getLastSyncReport()); } catch (e) {}
+        }
+        document.getElementById('syncReportTimeLabel').innerText = `وقت الفحص: ${reportData.time || '--'}`;
+        const failedBox = document.getElementById('syncFailedListContainer');
+        failedBox.innerHTML = (!reportData.failed || reportData.failed.length === 0)
+            ? `<div style="text-align:center; color:#34d399; padding:10px; font-size:12px;">لا توجد خطوط فاشلة</div>`
+            : reportData.failed.map(f => `<div class="history-item failed"><div><div style="font-size:12.5px; font-weight:800; color:#f87171;">${f.name}</div><div style="font-size:11px; color:var(--text-secondary);">${f.reason}</div></div><div class="mono" style="font-size:12px; color:#fff;">${f.phone}</div></div>`).join('');
+        const updatedBox = document.getElementById('syncUpdatedListContainer');
+        updatedBox.innerHTML = (!reportData.updated || reportData.updated.length === 0)
+            ? `<div style="text-align:center; color:var(--text-secondary); padding:10px; font-size:12px;">لم يتم تحديث أي خط بعد</div>`
+            : reportData.updated.map(u => `<div class="history-item renewal"><div><div style="font-size:12.5px; font-weight:800; color:#34d399;">${u.name}</div><div style="font-size:11px; color:var(--text-secondary);">الانتهاء: ${u.expiry}</div></div><div class="mono" style="font-size:12.5px; font-weight:800; color:#fff;">${u.balance} GB</div></div>`).join('');
+        document.getElementById('syncReportModalOverlay').classList.add('active');
+    }
+    function closeSyncReportModal() { document.getElementById('syncReportModalOverlay').classList.remove('active'); }
+
+    function updateRoleUI() {
+        const badge = document.getElementById('roleBadgeIndicator');
+        if (badge) {
+            badge.innerText = isMasterAdmin ? "أدمن (متحكم)" : "عرض فقط";
+            badge.className = isMasterAdmin ? "role-pill admin" : "role-pill viewer";
+        }
+        const adminBox = document.getElementById('adminToggleCheckbox');
+        if (adminBox) adminBox.checked = isMasterAdmin;
+    }
+
+    function toggleAdminPermission(enable) {
+        isMasterAdmin = enable;
+        localStorage.setItem(ADMIN_PERM_KEY, enable ? 'true' : 'false');
+        updateRoleUI();
+        showToast(enable ? "✅ تم تفعيل وضع الأدمن" : "تم التحويل لوضع العرض فقط");
+        if (enable) syncToCloud();
+    }
+
+    function sendNativeNotification(title, message) {
+        if (typeof AndroidAPI !== 'undefined' && AndroidAPI.showNotification) AndroidAPI.showNotification(title, message);
+    }
+
+    function showToast(msg, isError = false) {
+        const box = document.getElementById('toastBox');
+        const icon = document.getElementById('toastIcon');
+        document.getElementById('toastMsg').innerText = msg;
+        icon.className = isError ? "fa-solid fa-circle-exclamation" : "fa-solid fa-circle-check";
+        icon.style.color = isError ? "var(--danger)" : "var(--success)";
+        box.classList.add('show');
+        setTimeout(() => box.classList.remove('show'), 3000);
+    }
+
+    function getOffsetDate(days) {
+        const target = new Date();
+        target.setDate(target.getDate() + days);
+        return `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-${String(target.getDate()).padStart(2, '0')}`;
+    }
+
+    function loadSavedLinesSafely() {
+        const raw = localStorage.getItem(PRIMARY_STORAGE_KEY);
+        if (raw) {
+            try {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+            } catch (e) {}
+        }
+        return [{
+            id: "line_default_1", name: "0402085503", weServiceNumber: "0402085503",
+            address: "المنزل", note: "البيت", baseBalance: 700.0, dailyManual: 5.0,
+            monthlyPackage: 700.0, alertGB: 50.0, alertDays: 5, expiryDate: getOffsetDate(25),
+            lastSyncTime: Date.now(), isPaid: false
+        }];
+    }
+
+    let allLines = loadSavedLinesSafely();
+    let globalHistory = JSON.parse(localStorage.getItem(GLOBAL_HISTORY_KEY)) || [];
+    let activeLineId = allLines[0]?.id || "";
+    let currentSortMode = 'burn';
+
+    let tgSettings = JSON.parse(localStorage.getItem('pro_net_tg_settings')) || {
+        botToken: "8758932915:AAEt_RWVVzh7HBdk1naARW4UurodUPets-w", chatId: "5007105167"
+    };
+    let cloudSettings = JSON.parse(localStorage.getItem('pro_net_cloud_settings')) || { firebaseUrl: DEFAULT_FIREBASE_URL };
+    if (!cloudSettings.firebaseUrl) cloudSettings.firebaseUrl = DEFAULT_FIREBASE_URL;
+
+    function getActiveLine() { return allLines.find(l => l.id === activeLineId) || allLines[0] || null; }
+    function toggleSortBar() { document.getElementById('sortSelectorBar').classList.toggle('active'); }
+
+    function changeSortMode(mode) {
+        currentSortMode = mode;
+        ['burn', 'gb', 'date'].forEach(m => document.getElementById(`tab-${m}`)?.classList.toggle('active', m === mode));
+        const labels = { 'burn': 'الأعلى سحباً', 'gb': 'قرب انتهاء الجيجات', 'date': 'قرب انتهاء التاريخ' };
+        document.getElementById('sortModeLabel').innerText = labels[mode];
+        sortLinesDynamically();
+        persistData(false);
+        buildTableStructure();
+        renderStaticDetails();
+    }
+
+    function sortLinesDynamically() {
+        if (currentSortMode === 'burn') allLines.sort((a, b) => (Number(b.dailyManual) || 0) - (Number(a.dailyManual) || 0));
+        else if (currentSortMode === 'gb') allLines.sort((a, b) => getCurrentLiveBalance(a) - getCurrentLiveBalance(b));
+        else if (currentSortMode === 'date') allLines.sort((a, b) => calculateRemainingDays(a.expiryDate) - calculateRemainingDays(b.expiryDate));
+    }
+
+    function syncToCloud() {
+        if (!isMasterAdmin) return;
+        const fireUrl = (cloudSettings.firebaseUrl || DEFAULT_FIREBASE_URL).trim().replace(/\/$/, "");
+        const payload = allLines.map(l => ({ ...l, baseBalance: Number(getCurrentLiveBalance(l).toFixed(3)), lastSyncTime: Date.now() }));
+        fetch(`${fireUrl}/net_tracker_data.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).catch(()=>{});
+        fetch(`${fireUrl}/net_tracker_history.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(globalHistory) }).catch(()=>{});
+    }
+
+    function syncFromCloud() {
+        const fireUrl = (cloudSettings.firebaseUrl || DEFAULT_FIREBASE_URL).trim().replace(/\/$/, "");
+        fetch(`${fireUrl}/net_tracker_data.json?nocache=` + Date.now())
+            .then(res => res.json())
+            .then(data => {
+                if (data && (Array.isArray(data) || typeof data === 'object')) {
+                    const list = Array.isArray(data) ? data : Object.values(data);
+                    const valid = list.filter(l => l && l.name);
+                    if (valid.length > 0 && JSON.stringify(valid) !== JSON.stringify(allLines)) {
+                        allLines = valid.map(l => ({
+                            ...l, baseBalance: Number(l.baseBalance) || 0, dailyManual: Number(l.dailyManual) || 5,
+                            monthlyPackage: Number(l.monthlyPackage) || 700, alertGB: Number(l.alertGB) || 50,
+                            alertDays: Number(l.alertDays) || 5, lastSyncTime: Number(l.lastSyncTime) || Date.now(), isPaid: Boolean(l.isPaid)
+                        }));
+                        if (!allLines.some(l => l.id === activeLineId)) activeLineId = allLines[0].id;
+                        sortLinesDynamically();
+                        localStorage.setItem(PRIMARY_STORAGE_KEY, JSON.stringify(allLines));
+                        buildTableStructure();
+                        renderStaticDetails();
+                    }
+                }
+            }).catch(()=>{});
+    }
+
+    function persistData(uploadToCloud = false) {
+        localStorage.setItem(PRIMARY_STORAGE_KEY, JSON.stringify(allLines));
+        localStorage.setItem(GLOBAL_HISTORY_KEY, JSON.stringify(globalHistory));
+        if (uploadToCloud) syncToCloud();
+    }
+
+    function copyBackupToClipboard() {
+        const dataJson = JSON.stringify({ lines: allLines, history: globalHistory }, null, 2);
+        document.getElementById('backupDataArea').value = dataJson;
+        if (navigator.clipboard) navigator.clipboard.writeText(dataJson);
+        showToast("✅ تم نسخ كود البيانات!");
+    }
+
+    function applyRestoreFromInput() {
+        if (!isMasterAdmin) return alert("عفواً، للأدمن فقط.");
+        const content = document.getElementById('backupDataArea').value.trim();
+        if (!content) return alert("الصق الكود أولاً.");
+        try {
+            const parsed = JSON.parse(content);
+            allLines = parsed.lines || parsed;
+            if (parsed.history) globalHistory = parsed.history;
+            activeLineId = allLines[0].id;
+            persistData(true); buildTableStructure(); renderStaticDetails(); closeSettingsModal();
+            showToast("✅ تم الاسترجاع بنجاح!");
+        } catch (e) { alert("كود غير صالح."); }
+    }
+
+    function saveCloudSettings() {
+        if (!isMasterAdmin) return alert("للأدمن فقط.");
+        cloudSettings.firebaseUrl = document.getElementById('firebaseUrlInput').value.trim() || DEFAULT_FIREBASE_URL;
+        localStorage.setItem('pro_net_cloud_settings', JSON.stringify(cloudSettings));
+        showToast("✅ تم الحفظ!"); syncToCloud();
+    }
+
+    function saveTelegramSettings() {
+        tgSettings.botToken = document.getElementById('tgBotTokenInput').value.trim();
+        tgSettings.chatId = document.getElementById('tgChatIdInput').value.trim();
+        localStorage.setItem('pro_net_tg_settings', JSON.stringify(tgSettings));
+        showToast("تم حفظ إعدادات تيليجرام");
+    }
+
+    function sendTelegramAlert(message) {
+        if (!tgSettings.botToken || !tgSettings.chatId) return;
+        fetch(`https://api.telegram.org/bot${tgSettings.botToken}/sendMessage?chat_id=${encodeURIComponent(tgSettings.chatId)}&text=${encodeURIComponent(message)}&parse_mode=HTML`, { mode: 'no-cors' }).catch(()=>{});
+    }
+
+    function testTelegramMessage() {
+        saveTelegramSettings();
+        sendTelegramAlert(`🔔 <b>رسالة اختبار من التطبيق</b>\nالربط سليم وجاهز للتنبيهات.`);
+        sendNativeNotification("🔔 اختبار الإشعارات", "إشعارات الأندرويد الأصلية تعمل بنجاح!");
+        showToast("تم الإرسال لتيليجرام والهاتف");
+    }
+
+    function triggerEarlyRenewal() {
+        if (!isMasterAdmin) return alert("للأدمن فقط.");
+        const line = getActiveLine(); if (!line) return;
+        const pkgSize = Number(line.monthlyPackage) || 0;
+        const newTotal = Number((getCurrentLiveBalance(line) + pkgSize).toFixed(3));
+        const newExpiry = getOffsetDate(30);
+        if (!confirm(`تجديد مبكر للخط (${line.name})؟\n• الإجمالي الجديد: ${newTotal.toFixed(2)} GB\n• الانتهاء: ${newExpiry}`)) return;
+        line.baseBalance = newTotal; line.lastSyncTime = Date.now(); line.expiryDate = newExpiry; line.isPaid = false;
+        delete sentAlertsMap[`gb_${line.id}`]; delete sentAlertsMap[`days_${line.id}`];
+        localStorage.setItem(SENT_ALERTS_KEY, JSON.stringify(sentAlertsMap));
+        logGlobalActivity({ type: 'renewal', title: 'تجديد مبكر للباقة', lineId: line.id, lineName: line.name, amount: pkgSize, desc: `الانتهاء: ${newExpiry}` });
+        sortLinesDynamically(); persistData(true); buildTableStructure(); renderStaticDetails();
+        showToast(`✅ تم التجديد المبكر`);
+    }
+
+    function togglePaymentStatus() {
+        if (!isMasterAdmin) return alert("للأدمن فقط.");
+        const line = getActiveLine(); if (!line) return;
+        line.isPaid = !line.isPaid;
+        if (line.isPaid) {
+            delete sentAlertsMap[`days_${line.id}`];
+            logGlobalActivity({ type: 'payment', title: 'دفع اشتراك الباقة', lineId: line.id, lineName: line.name, amount: line.monthlyPackage, desc: 'تم تسجيل الدفع' });
+        }
+        localStorage.setItem(SENT_ALERTS_KEY, JSON.stringify(sentAlertsMap));
+        persistData(true); checkAutoRenewalForLine(line); buildTableStructure(); renderStaticDetails();
+        showToast(line.isPaid ? "تم تفعيل الدفع" : "تم إلغاء الدفع");
+    }
+
+    function getCurrentLiveBalance(line) {
+        if (!line.dailyManual || line.dailyManual <= 0) return Number(line.baseBalance) || 0;
+        const elapsed = (Date.now() - (line.lastSyncTime || Date.now())) / 1000;
+        return Math.max(0, Number(line.baseBalance) - (elapsed * (Number(line.dailyManual) / SECONDS_IN_DAY)));
+    }
+
+    function stepDailyRate(amount) {
+        if (!isMasterAdmin) return alert("للأدمن فقط.");
+        const line = getActiveLine(); if (!line) return;
+        line.baseBalance = getCurrentLiveBalance(line); line.lastSyncTime = Date.now();
+        line.dailyManual = Math.max(0.1, Number(((Number(line.dailyManual) || 5) + amount).toFixed(1)));
+        sortLinesDynamically(); persistData(true); buildTableStructure(); renderStaticDetails();
+        showToast(`السحب اليومي: ${line.dailyManual} GB/يوم`);
+    }
+
+    function promptEditDailyRate() {
+        if (!isMasterAdmin) return alert("للأدمن فقط.");
+        const line = getActiveLine(); if (!line) return;
+        const val = prompt("أدخل معدل السحب اليومي (GB/يوم):", line.dailyManual || 5);
+        if (val !== null && !isNaN(val) && Number(val) > 0) {
+            line.baseBalance = getCurrentLiveBalance(line); line.lastSyncTime = Date.now();
+            line.dailyManual = Number(parseFloat(val).toFixed(2));
+            sortLinesDynamically(); persistData(true); buildTableStructure(); renderStaticDetails();
+        }
+    }
+
+    function calculateRemainingDays(targetDate) {
+        if (!targetDate) return 0;
+        const parts = targetDate.split('-'); if (parts.length !== 3) return 0;
+        const exp = new Date(parts[0], parts[1] - 1, parts[2]);
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        return Math.max(0, Math.round((exp - today) / (1000 * 60 * 60 * 24)));
+    }
+
+    function logGlobalActivity({ type, title, lineId, lineName, amount, desc }) {
+        globalHistory.unshift({
+            id: `act_${Date.now()}`, timestamp: Date.now(), type, title, lineId, lineName, amount, desc,
+            date: new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+        });
+        if (globalHistory.length > 200) globalHistory = globalHistory.slice(0, 200);
+    }
+
+    function checkAutoRenewalForLine(line) {
+        if (calculateRemainingDays(line.expiryDate) <= 0 && line.isPaid) {
+            line.baseBalance = Number((getCurrentLiveBalance(line) + Number(line.monthlyPackage)).toFixed(3));
+            line.lastSyncTime = Date.now();
+            const parts = line.expiryDate.split('-');
+            const expDateObj = new Date(parts[0], parts[1] - 1, parts[2]);
+            expDateObj.setMonth(expDateObj.getMonth() + 1);
+            line.expiryDate = `${expDateObj.getFullYear()}-${String(expDateObj.getMonth() + 1).padStart(2, '0')}-${String(expDateObj.getDate()).padStart(2, '0')}`;
+            line.isPaid = false;
+            logGlobalActivity({ type: 'renewal', title: 'تجديد الباقة الشهرية', lineId: line.id, lineName: line.name, amount: line.monthlyPackage, desc: `التاريخ: ${line.expiryDate}` });
+            persistData(true); buildTableStructure(); renderStaticDetails();
+        }
+    }
+
+    function checkLiveAlertsSystem() {
+        const breachedLines = [];
+        allLines.forEach((line) => {
+            const liveBal = getCurrentLiveBalance(line);
+            const daysLeft = calculateRemainingDays(line.expiryDate);
+            const isGbBreach = liveBal <= (Number(line.alertGB) || 0);
+            const isDaysBreach = (!line.isPaid) && (daysLeft <= (Number(line.alertDays) || 0));
+            if (!isGbBreach && sentAlertsMap[`gb_${line.id}`]) delete sentAlertsMap[`gb_${line.id}`];
+            if (!isDaysBreach && sentAlertsMap[`days_${line.id}`]) delete sentAlertsMap[`days_${line.id}`];
+            if (isGbBreach || isDaysBreach) {
+                breachedLines.push({ id: line.id, line, balance: liveBal, daysLeft, isGbBreach, isDaysBreach });
+                if (canSendLiveAlerts) {
+                    let needsAlert = false; let alertDetails = [];
+                    if (isGbBreach && !sentAlertsMap[`gb_${line.id}`]) {
+                        alertDetails.push(`⚠️ رصيد منخفض: <b>${liveBal.toFixed(2)} GB</b>`);
+                        sentAlertsMap[`gb_${line.id}`] = Date.now(); needsAlert = true;
+                        sendNativeNotification(`⚠️ رصيد منخفض: ${line.name}`, `المتبقي: ${liveBal.toFixed(2)} GB (الحد: ${line.alertGB} GB)`);
+                    }
+                    if (isDaysBreach && !sentAlertsMap[`days_${line.id}`]) {
+                        alertDetails.push(`⏳ موعد الفاتورة: باقي <b>${daysLeft} يوم</b>`);
+                        sentAlertsMap[`days_${line.id}`] = Date.now(); needsAlert = true;
+                        sendNativeNotification(`⏳ موعد الفاتورة: ${line.name}`, `باقي ${daysLeft} يوم ولم يتم دفع الاشتراك`);
+                    }
+                    if (needsAlert) {
+                        sendTelegramAlert(`🚨 <b>تنبيه استهلاك!</b>\nالخط: <b>${line.name}</b>\n${alertDetails.join('\n')}`);
+                        localStorage.setItem(SENT_ALERTS_KEY, JSON.stringify(sentAlertsMap));
+                    }
+                }
+            }
+        });
+        const alertHub = document.getElementById('alertHubSection');
+        const alertContainer = document.getElementById('alertLinesContainer');
+        if (breachedLines.length > 0) {
+            alertHub.classList.add('active');
+            document.getElementById('alertHubCount').innerText = `${breachedLines.length} خطوط`;
+            alertContainer.innerHTML = breachedLines.map(item => `
+                <div class="alert-line-item" onclick="onSwitchLine('${item.id}')">
+                    <div style="font-weight:700; font-size:13px;">${item.line.name}</div>
+                    <div style="display:flex; gap:6px;">
+                        ${item.isGbBreach ? `<span class="alert-tag gb">رصيد (${item.balance.toFixed(1)})</span>` : ''}
+                        ${item.isDaysBreach ? `<span class="alert-tag days">باقي ${item.daysLeft} يوم</span>` : ''}
+                    </div>
+                </div>`).join('');
+        } else alertHub.classList.remove('active');
+    }
+
+    function openHistoryModal() {
+        const select = document.getElementById('historyFilterSelect');
+        select.innerHTML = `<option value="ALL">كل الحركات (${globalHistory.length})</option>` + allLines.map(l => `<option value="${l.id}">${l.name}</option>`).join('');
+        renderGlobalHistoryList('ALL');
+        document.getElementById('historyModalOverlay').classList.add('active');
+    }
+    function closeHistoryModal() { document.getElementById('historyModalOverlay').classList.remove('active'); }
+
+    function renderGlobalHistoryList(filterLineId = 'ALL') {
+        const container = document.getElementById('historyListContainer');
+        const list = (filterLineId === 'ALL') ? globalHistory : globalHistory.filter(h => h.lineId === filterLineId);
+        container.innerHTML = (!list || list.length === 0)
+            ? `<div style="text-align: center; color: var(--text-secondary); padding: 20px;">لا توجد حركات.</div>`
+            : list.map(item => `<div class="history-item ${item.type}"><div><div style="font-size: 13px; font-weight: 800; color: #38bdf8;">${item.title} [${item.lineName}]</div><div style="font-size: 11px; color: var(--text-secondary);">${item.date}</div></div><div class="mono" style="font-size: 13px; font-weight: 800;">${item.amount ? '+' + item.amount + ' GB' : 'تم الدفع'}</div></div>`).join('');
+    }
+
+    function clearAllHistory() {
+        if (!isMasterAdmin) return alert("للأدمن فقط.");
+        if (confirm("مسح السجل بالكامل؟")) { globalHistory = []; persistData(true); renderGlobalHistoryList('ALL'); showToast("تم المسح"); }
+    }
+
+    function openSettingsModal() {
+        document.getElementById('tgBotTokenInput').value = tgSettings.botToken || "";
+        document.getElementById('tgChatIdInput').value = tgSettings.chatId || "";
+        document.getElementById('firebaseUrlInput').value = cloudSettings.firebaseUrl || DEFAULT_FIREBASE_URL;
+        updateRoleUI();
+        document.getElementById('settingsModalOverlay').classList.add('active');
+    }
+    function closeSettingsModal() { document.getElementById('settingsModalOverlay').classList.remove('active'); }
+
+    function openExtraQuotaModal() {
+        if (!isMasterAdmin) return alert("للأدمن فقط.");
+        const line = getActiveLine(); if (!line) return;
+        document.getElementById('extraModalSubtitle').innerText = `إضافة كوتة إلى: ${line.name}`;
+        document.getElementById('extraQuotaModalOverlay').classList.add('active');
+    }
+    function closeExtraQuotaModal() { document.getElementById('extraQuotaModalOverlay').classList.remove('active'); }
+
+    function applyQuickExtraQuota(e) {
+        e.preventDefault();
+        const line = getActiveLine();
+        const addedGB = parseFloat(document.getElementById('quickExtraInput').value) || 0;
+        if (addedGB <= 0) return alert("أدخل رقماً صحيحاً.");
+        line.baseBalance = Number((getCurrentLiveBalance(line) + addedGB).toFixed(3));
+        line.lastSyncTime = Date.now();
+        delete sentAlertsMap[`gb_${line.id}`];
+        localStorage.setItem(SENT_ALERTS_KEY, JSON.stringify(sentAlertsMap));
+        logGlobalActivity({ type: 'extra', title: 'شحن كوتة إضافية', lineId: line.id, lineName: line.name, amount: addedGB, desc: `الرصيد: ${line.baseBalance.toFixed(2)} GB` });
+        persistData(true); closeExtraQuotaModal(); renderStaticDetails();
+        showToast(`تمت إضافة ${addedGB} GB`);
+    }
+
+    function openEditModal() {
+        if (!isMasterAdmin) return alert("للأدمن فقط.");
+        const line = getActiveLine(); if (!line) return;
+        document.getElementById('formIndexKey').value = line.id;
+        document.getElementById('modalHeading').innerText = `تعديل: ${line.name}`;
+        document.getElementById('inputLineName').value = line.name;
+        document.getElementById('inputLineAddress').value = line.address || "";
+        document.getElementById('inputWeServiceNumber').value = line.weServiceNumber || "";
+        document.getElementById('inputLineNote').value = line.note || "";
+        document.getElementById('inputCurrentBalance').value = getCurrentLiveBalance(line).toFixed(2);
+        document.getElementById('inputDailyManual').value = line.dailyManual;
+        document.getElementById('inputMonthlyPackage').value = line.monthlyPackage;
+        document.getElementById('inputAlertGB').value = line.alertGB;
+        document.getElementById('inputAlertDays').value = line.alertDays;
+        document.getElementById('inputExpiryDate').value = line.expiryDate;
+        document.getElementById('appModalOverlay').classList.add('active');
+    }
+
+    function openAddModal() {
+        if (!isMasterAdmin) return alert("للأدمن فقط.");
+        document.getElementById('formIndexKey').value = "-1";
+        document.getElementById('modalHeading').innerText = "إضافة خط جديد";
+        document.getElementById('lineDataForm').reset();
+        document.getElementById('inputCurrentBalance').value = 700;
+        document.getElementById('inputDailyManual').value = 5;
+        document.getElementById('inputMonthlyPackage').value = 700;
+        document.getElementById('inputAlertGB').value = 50;
+        document.getElementById('inputAlertDays').value = 5;
+        document.getElementById('inputExpiryDate').value = getOffsetDate(30);
+        document.getElementById('appModalOverlay').classList.add('active');
+    }
+    function closeModal() { document.getElementById('appModalOverlay').classList.remove('active'); }
+
+    function saveLineData(e) {
+        e.preventDefault();
+        const editId = document.getElementById('formIndexKey').value;
+        const enteredBalance = parseFloat(document.getElementById('inputCurrentBalance').value);
+        if (editId !== "-1") {
+            const line = allLines.find(l => l.id === editId);
+            if (line) {
+                line.name = document.getElementById('inputLineName').value.trim();
+                line.address = document.getElementById('inputLineAddress').value.trim();
+                line.weServiceNumber = document.getElementById('inputWeServiceNumber').value.trim();
+                line.note = document.getElementById('inputLineNote').value.trim();
+                line.baseBalance = enteredBalance;
+                line.dailyManual = parseFloat(document.getElementById('inputDailyManual').value);
+                line.monthlyPackage = parseFloat(document.getElementById('inputMonthlyPackage').value);
+                line.alertGB = parseFloat(document.getElementById('inputAlertGB').value);
+                line.alertDays = parseInt(document.getElementById('inputAlertDays').value);
+                line.expiryDate = document.getElementById('inputExpiryDate').value;
+                line.lastSyncTime = Date.now();
+            }
+        } else {
+            const newLine = {
+                id: `line_${Date.now()}`, name: document.getElementById('inputLineName').value.trim(),
+                address: document.getElementById('inputLineAddress').value.trim(), weServiceNumber: document.getElementById('inputWeServiceNumber').value.trim(),
+                note: document.getElementById('inputLineNote').value.trim(), baseBalance: enteredBalance,
+                dailyManual: parseFloat(document.getElementById('inputDailyManual').value), monthlyPackage: parseFloat(document.getElementById('inputMonthlyPackage').value),
+                alertGB: parseFloat(document.getElementById('inputAlertGB').value), alertDays: parseInt(document.getElementById('inputAlertDays').value),
+                expiryDate: document.getElementById('inputExpiryDate').value, lastSyncTime: Date.now(), isPaid: false
+            };
+            allLines.push(newLine); activeLineId = newLine.id;
+        }
+        sortLinesDynamically(); persistData(true); closeModal(); buildTableStructure(); renderStaticDetails();
+        showToast("✅ تم الحفظ بنجاح");
+    }
+
+    function buildTableStructure() {
+        const tbody = document.getElementById('allLinesTableBody');
+        tbody.innerHTML = allLines.map(line => {
+            const daysLeft = calculateRemainingDays(line.expiryDate);
+            const liveBal = getCurrentLiveBalance(line);
+            const isGbBreach = liveBal <= (Number(line.alertGB) || 0);
+            const isDaysBreach = (!line.isPaid) && (daysLeft <= (Number(line.alertDays) || 0));
+            const isBreached = isGbBreach || isDaysBreach;
+            return `<tr onclick="onSwitchLine('${line.id}')">
+                <td><strong>${line.name}</strong></td>
+                <td style="color: var(--accent); font-weight: 700;">${line.address || line.note || '—'}</td>
+                <td class="mono" id="tableBal-${line.id}" style="color: ${isGbBreach ? '#f87171' : '#34d399'}; font-weight: 700;">${liveBal.toFixed(3)}</td>
+                <td class="mono" style="color: var(--accent); font-weight: 700;">${line.dailyManual}</td>
+                <td class="mono" style="color: ${isDaysBreach ? '#f87171' : '#f8fafc'}; font-weight: 700;">${daysLeft} يوم</td>
+                <td><span class="status-pill ${line.isPaid ? 'safe' : 'paid-pending'}">${line.isPaid ? 'مدفوع' : 'غير مدفوع'}</span></td>
+                <td><span class="status-pill ${isBreached ? 'danger' : 'safe'}">${isBreached ? '⚠️ تنبيه' : 'مستقر'}</span></td>
+            </tr>`;
+        }).join('');
+    }
+
+    function tickLiveStats() {
+        if (allLines.length === 0) return;
+        allLines.forEach(l => checkAutoRenewalForLine(l));
+        const line = getActiveLine();
+        if (line) {
+            const liveBalance = getCurrentLiveBalance(line);
+            document.getElementById('liveBalanceDisplay').innerText = liveBalance.toFixed(3);
+            const totalCap = Math.max(Number(line.monthlyPackage) || 700, liveBalance);
+            const percent = Math.min(100, Math.max(0, (liveBalance / totalCap) * 100));
+            document.getElementById('percentageText').innerText = `${percent.toFixed(2)}%`;
+            document.getElementById('progressFillBar').style.width = `${percent}%`;
+        }
+        checkLiveAlertsSystem();
+        allLines.forEach(item => {
+            const cell = document.getElementById(`tableBal-${item.id}`);
+            if (cell) cell.innerText = getCurrentLiveBalance(item).toFixed(3);
+        });
+    }
+
+    function renderStaticDetails() {
+        const line = getActiveLine(); if (!line) return;
+        const daysLeft = calculateRemainingDays(line.expiryDate);
+        document.getElementById('headerTitle').innerText = line.name;
+        document.getElementById('heroCardAddressText').innerText = line.address || line.note || "العنوان";
+        document.getElementById('totalLinesCounter').innerText = allLines.length;
+        const daysBadge = document.getElementById('daysBadge');
+        daysBadge.innerText = `باقي ${daysLeft} يوم`;
+        daysBadge.style.color = (line.isPaid || daysLeft > line.alertDays) ? '#34d399' : '#f87171';
+        const payBtn = document.getElementById('paySubscriptionBtn');
+        payBtn.classList.toggle('paid', line.isPaid);
+        document.getElementById('payBtnLabel').innerText = line.isPaid ? "تم الدفع بنجاح" : "دفع الاشتراك";
+        document.getElementById('paymentStatusBadge').style.display = line.isPaid ? "inline-flex" : "none";
+        document.getElementById('monthlyTotalDisplay').innerText = `الباقة: ${line.monthlyPackage} GB`;
+        document.getElementById('dailyBurnDisplay').innerText = `السحب: ${line.dailyManual} GB/يوم`;
+        document.getElementById('alertGBDisplay').innerText = `حد الجيجات: ${line.alertGB} GB`;
+        document.getElementById('alertDaysDisplay').innerText = `حد الأيام: ${line.alertDays} أيام`;
+        document.getElementById('expiryDateDisplay').innerText = `الانتهاء: ${line.expiryDate}`;
+        document.getElementById('searchTriggerLabel').innerText = (line.weServiceNumber || line.name) + (line.address ? ` [${line.address}]` : '');
+        document.getElementById('heroLineBadge').innerText = line.weServiceNumber || line.name || "------";
+        updateRoleUI(); tickLiveStats();
+    }
+
+    function openSearchModal() {
+        document.getElementById('searchLinesModalOverlay').classList.add('active');
+        const input = document.getElementById('linesSearchQuickInput');
+        input.value = ''; renderQuickSearchResults('');
+        setTimeout(() => input.focus(), 50);
+    }
+    function closeSearchModal() { document.getElementById('searchLinesModalOverlay').classList.remove('active'); }
+
+    function renderQuickSearchResults(query) {
+        const q = (query || '').trim().toLowerCase();
+        const matched = allLines.filter(l => !q || l.name.toLowerCase().includes(q) || (l.address && l.address.toLowerCase().includes(q)));
+        document.getElementById('quickSearchResultsList').innerHTML = matched.map(m => `
+            <div class="history-item" onclick="selectLineFromSearch('${m.id}')" style="cursor: pointer;">
+                <div><strong>${m.name}</strong> ${m.address ? `[${m.address}]` : ''}</div>
+                <div class="mono" style="color:var(--accent);">${getCurrentLiveBalance(m).toFixed(1)} GB</div>
+            </div>`).join('');
+    }
+
+    function selectLineFromSearch(lineId) { closeSearchModal(); onSwitchLine(lineId); }
+    function onSwitchLine(lineId) { activeLineId = lineId; renderStaticDetails(); }
+
+    function onDeleteLine() {
+        if (!isMasterAdmin) return alert("للأدمن فقط.");
+        if (allLines.length <= 1) return alert("لا يمكن حذف الخط الأخير.");
+        const line = getActiveLine();
+        if (confirm(`حذف الخط (${line.name})؟`)) {
+            allLines = allLines.filter(l => l.id !== line.id); activeLineId = allLines[0].id;
+            persistData(true); buildTableStructure(); renderStaticDetails(); showToast("تم الحذف");
+        }
+    }
+
+    buildTableStructure();
+    renderStaticDetails();
+    setInterval(tickLiveStats, 1000);
+    syncFromCloud();
+    setInterval(syncFromCloud, 4000);
+</script>
+</body>
+</html>
