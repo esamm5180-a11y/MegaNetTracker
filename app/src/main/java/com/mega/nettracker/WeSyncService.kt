@@ -47,27 +47,6 @@ class WeSyncService : Service() {
 
     private val allAccounts = listOf(
         WeAccount("0402087368", "01007207529wo"),
-        WeAccount("0402086261", "01007207529wo"),
-        WeAccount("0402032676", "01007207529wo"),
-        WeAccount("0402081096", "01007207529wo"),
-        WeAccount("0402085503", "01007207529wo"),
-        WeAccount("0402084172", "01007207529wo"),
-        WeAccount("0402080744", "01007207529wo"),
-        WeAccount("0402083597", "01007207529wo"),
-        WeAccount("0402085416", "01007207529wo"),
-        WeAccount("0402085513", "01007207529wo"),
-        WeAccount("0402082857", "01007207529wo"),
-        WeAccount("0402033928", "01007207529wo"),
-        WeAccount("0402083359", "01007207529wo"),
-        WeAccount("0402081594", "01007207529wo"),
-        WeAccount("0402031138", "WE100100"),
-        WeAccount("0402016625", "WE100100"),
-        WeAccount("0402031768", "01007207529wo"),
-        WeAccount("01029552804", "01007207529wo"),
-        WeAccount("01555320760", "01007207529wo"),
-        WeAccount("01555320763", "01007207529wo"),
-        WeAccount("01555971164", "01007207529wo"),
-        WeAccount("01508838830", "01007207529wo")
     )
 
     override fun onBind(intent: Intent?): IBinder? = null
