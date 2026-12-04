@@ -229,11 +229,16 @@ class WeSyncService : Service() {
                 const setNativeValue = (el, val) => {
                     if (!el) return;
                     el.focus();
+                    el.dispatchEvent(new FocusEvent('focus', { bubbles: true }));
                     const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
                     setter.call(el, val);
+                    el.dispatchEvent(new KeyboardEvent('keydown', { key: '0', bubbles: true }));
                     el.dispatchEvent(new Event('input', { bubbles: true }));
+                    el.dispatchEvent(new KeyboardEvent('keyup', { key: '0', bubbles: true }));
                     el.dispatchEvent(new Event('change', { bubbles: true }));
-                    el.dispatchEvent(new Event('blur', { bubbles: true }));
+                    el.dispatchEvent(new FocusEvent('blur', { bubbles: true }));
+                    el.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+                    el.blur();
                 };
 
                 const timer = setInterval(() => {
@@ -250,7 +255,7 @@ class WeSyncService : Service() {
 
                         if (url.includes("#/login") || document.querySelector("input[type='password']")) {
                             const textInputs = Array.from(document.querySelectorAll("input[type='text'], input[type='tel'], input:not([type])"))
-                                .filter(el => el.offsetParent !== null && !el.disabled && !el.readOnly);
+                                .filter(el => el.offsetParent !== null && !el.disabled && !el.readOnly && !el.closest('.ant-select'));
                             const pwdInput = document.querySelector("input[type='password']");
 
                             if (stepState === 2) {
@@ -262,7 +267,7 @@ class WeSyncService : Service() {
 
                             if (textInputs.length > 0 && pwdInput && stepState === 0) {
                                 stepState = 1;
-                                SyncBridge.updateStage("إدخال رقم الخدمة");
+                                SyncBridge.updateStage("إدخال رقم الخدمة وانتظار تحميل الأنواع");
                                 setNativeValue(textInputs[0], phone);
 
                                 const fillPasswordAndSubmit = () => {
@@ -273,47 +278,44 @@ class WeSyncService : Service() {
                                             .find(b => /Sign In|Login|تسجيل الدخول|دخول/i.test((b.innerText || "").trim()));
                                         if (btn) {
                                             SyncBridge.updateStage("الضغط على Sign In (" + (btn.disabled ? "معطل" : "مفعل") + ")");
-                                            btn.removeAttribute('disabled');
                                             realClick(btn);
-                                            const form = pwdInput.closest('form');
-                                            if (form) form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
                                             stepState = 2;
-                                        } else {
-                                            SyncBridge.updateStage("لم يتم العثور على زرار Sign In");
                                         }
-                                    }, 700);
+                                    }, 800);
                                 };
 
-                                if (!isMobile) {
-                                    SyncBridge.updateStage("فتح قائمة Service Type");
-                                    setTimeout(() => {
-                                        const selectBox = document.querySelector(".ant-select-selector") ||
-                                            Array.from(document.querySelectorAll("div, span"))
-                                                .find(e => /^Select Type$/i.test((e.innerText || "").trim()));
-                                        if (selectBox) {
-                                            realClick(selectBox);
-                                            const selectInput = selectBox.querySelector("input");
-                                            if (selectInput) {
-                                                selectInput.focus();
-                                                selectInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', code: 'ArrowDown', keyCode: 40, bubbles: true }));
-                                            }
-                                        }
+                                // انتظار 2.5 ثانية بعد كتابة الرقم حتى يحمّل موقع WE أنواع الخدمة من السيرفر
+                                setTimeout(() => {
+                                    const selectBox = document.querySelector(".ant-select-selector");
+                                    const currentSelectText = selectBox ? (selectBox.innerText || "").trim() : "";
 
-                                        setTimeout(() => {
+                                    if (/Select Type/i.test(currentSelectText)) {
+                                        SyncBridge.updateStage("فتح قائمة Service Type");
+                                        realClick(selectBox);
+
+                                        let tries = 0;
+                                        const waitOptions = setInterval(() => {
+                                            tries++;
+                                            const targetLabel = isMobile ? /^(Mobile|موبايل)$/i : /^(Internet|إنترنت منزلي)$/i;
                                             const opt = Array.from(document.querySelectorAll(".ant-select-item-option, .ant-select-item, li, div[role='option'], span"))
-                                                .find(e => /^Internet$/i.test((e.innerText || "").trim()));
+                                                .find(e => targetLabel.test((e.innerText || "").trim()));
+
                                             if (opt) {
+                                                clearInterval(waitOptions);
                                                 realClick(opt);
-                                                SyncBridge.updateStage("تم اختيار Internet");
-                                            } else {
-                                                SyncBridge.updateStage("فشل إيجاد خيار Internet في القائمة");
+                                                SyncBridge.updateStage("تم اختيار " + opt.innerText.trim());
+                                                setTimeout(fillPasswordAndSubmit, 600);
+                                            } else if (tries >= 8) {
+                                                clearInterval(waitOptions);
+                                                SyncBridge.updateStage("القائمة لم تظهر خيار " + (isMobile ? "Mobile" : "Internet"));
+                                                fillPasswordAndSubmit();
                                             }
-                                            setTimeout(fillPasswordAndSubmit, 600);
-                                        }, 800);
-                                    }, 500);
-                                } else {
-                                    setTimeout(fillPasswordAndSubmit, 500);
-                                }
+                                        }, 500);
+                                    } else {
+                                        SyncBridge.updateStage("النوع محدد تلقائياً: " + currentSelectText);
+                                        fillPasswordAndSubmit();
+                                    }
+                                }, 2500);
                             }
                             return;
                         }
