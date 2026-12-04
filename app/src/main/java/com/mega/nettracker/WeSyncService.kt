@@ -192,6 +192,24 @@ class WeSyncService : Service() {
                 let managedNum = "";
                 let clickedDetails = false;
 
+                // تجميع النص من الصفحة ومن أي iframe أو SVG/textContent
+                const getAllDeepText = () => {
+                    let all = "";
+                    try {
+                        all += (document.body ? (document.body.innerText + "\n" + document.body.textContent) : "");
+                        const frames = document.querySelectorAll("iframe");
+                        for (const f of frames) {
+                            try {
+                                const doc = f.contentDocument || f.contentWindow?.document;
+                                if (doc && doc.body) {
+                                    all += "\n" + doc.body.innerText + "\n" + doc.body.textContent;
+                                }
+                            } catch (e) {}
+                        }
+                    } catch (e) {}
+                    return all;
+                };
+
                 const inspectApiPayload = (urlStr, text) => {
                     if (finished || !text || text.length < 30) return;
                     if (!/offer|usage|balance|quota|subscriber|freeunit|detail/i.test(urlStr)) return;
@@ -245,11 +263,11 @@ class WeSyncService : Service() {
                     if (finished) { clearInterval(timer); return; }
                     try {
                         const url = window.location.href;
-                        const bodyText = document.body ? document.body.innerText : "";
-                        const shortText = bodyText.replace(/\s+/g, ' ').trim().slice(0, 140);
-                        SyncBridge.updateHint(shortText);
+                        const deepText = getAllDeepText();
+                        const cleanText = deepText.replace(/[\u00A0\s]+/g, ' ').trim();
+                        SyncBridge.updateHint(cleanText.slice(0, 140));
 
-                        if (stepState === 0 && !url.includes("/login") && (bodyText.includes("Sign Out") || bodyText.includes("تسجيل الخروج"))) {
+                        if (stepState === 0 && !url.includes("/login") && (cleanText.includes("Sign Out") || cleanText.includes("تسجيل الخروج"))) {
                             const outBtn = Array.from(document.querySelectorAll("a, button, span, div"))
                                 .find(e => /^(Sign Out|Logout|تسجيل الخروج)$/i.test((e.innerText || "").trim()));
                             if (outBtn) {
@@ -264,7 +282,7 @@ class WeSyncService : Service() {
                                 .filter(el => el.offsetParent !== null && !el.disabled && !el.readOnly && !el.closest('.ant-select') && !el.closest('.ant-modal'));
                             const pwdInput = document.querySelector("input[type='password']");
 
-                            if (bodyText.includes("Verification") || bodyText.includes("Enter Code")) {
+                            if (cleanText.includes("Verification") || cleanText.includes("Enter Code")) {
                                 SyncBridge.updateStage("اكتب كود الكابتشا الظاهر واضغط Ok");
                                 return;
                             }
@@ -316,13 +334,13 @@ class WeSyncService : Service() {
                         if (closeBtn) realClick(closeBtn);
 
                         if (!managedNum) {
-                            const mNum = bodyText.match(/currently managing:\s*(0\d{8,10})/i) || bodyText.match(/Service number:\s*(0\d{8,10})/i);
+                            const mNum = cleanText.match(/currently managing:\s*(0\d{8,10})/i) || cleanText.match(/Service number:\s*(0\d{8,10})/i);
                             if (mNum) managedNum = mNum[1];
                         }
 
                         if (capturedRem < 0) {
-                            // قراءة الرقم من الدائرة مثل "2,885 Remaining" أو "1,871 Remaining"
-                            const remMatch = bodyText.match(/([\d,]+(?:\.\d+)?)\s*(?:GB)?\s*(?:Remaining|متبقية)/i);
+                            // البحث المرن عن الرقم قبل كلمة Remaining أو متبقية حتى لو مفصول بأسطر أو مسافات
+                            const remMatch = cleanText.match(/([\d,]+(?:\.\d+)?)\s*(?:GB|MB)?\s*(?:Remaining|متبقية)/i);
                             if (remMatch) {
                                 let val = parseFloat(remMatch[1].replace(/,/g, ""));
                                 if (!isNaN(val) && val >= 0 && val <= 15000) {
@@ -330,12 +348,12 @@ class WeSyncService : Service() {
                                     SyncBridge.updateStage("تم التقاط الرصيد: " + capturedRem + " GB");
                                 }
                             } else {
-                                SyncBridge.updateStage("جاري انتظار تحميل الدائرة...");
+                                SyncBridge.updateStage("جاري قراءة الدائرة...");
                             }
                         }
 
                         if (!capturedExp) {
-                            const renMatch = bodyText.match(/(?:تاريخ التجديد|تاريخ الانتهاء|Renewal Date|Expiry Date|Renew on|Expires on|End Date)[^\dA-Za-z]{0,25}(\d{1,4}[-/]\d{1,2}[-/]\d{1,4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})/i);
+                            const renMatch = cleanText.match(/(?:تاريخ التجديد|تاريخ الانتهاء|Renewal Date|Expiry Date|Renew on|Expires on|End Date)[^\dA-Za-z]{0,25}(\d{1,4}[-/]\d{1,2}[-/]\d{1,4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})/i);
                             if (renMatch) capturedExp = renMatch[1];
                         }
 
@@ -350,8 +368,8 @@ class WeSyncService : Service() {
                                     setTimeout(() => {
                                         if (!finished) {
                                             finished = true;
-                                            const lateBody = document.body ? document.body.innerText : "";
-                                            const lateRen = lateBody.match(/(?:تاريخ التجديد|تاريخ الانتهاء|Renewal Date|Expiry Date|Renew on|Expires on|End Date)[^\dA-Za-z]{0,25}(\d{1,4}[-/]\d{1,2}[-/]\d{1,4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})/i);
+                                            const lateClean = getAllDeepText().replace(/[\u00A0\s]+/g, ' ').trim();
+                                            const lateRen = lateClean.match(/(?:تاريخ التجديد|تاريخ الانتهاء|Renewal Date|Expiry Date|Renew on|Expires on|End Date)[^\dA-Za-z]{0,25}(\d{1,4}[-/]\d{1,2}[-/]\d{1,4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})/i);
                                             if (lateRen && !capturedExp) capturedExp = lateRen[1];
                                             clearInterval(timer);
                                             SyncBridge.onAccountSuccess(phone, managedNum, capturedRem, capturedExp);
@@ -380,7 +398,6 @@ class WeSyncService : Service() {
             }
         }
 
-        // نبضة حقن مستمرة كل ثانيتين لضمان عدم توقف السكريبت بعد أي إعادة توجيه داخل الموقع
         injectorHeartbeatRunnable = object : Runnable {
             override fun run() {
                 hiddenWebView?.evaluateJavascript(injectorJs, null)
@@ -396,7 +413,7 @@ class WeSyncService : Service() {
             currentIndex++
             handler.postDelayed({ processNextAccount() }, 2000)
         }
-        handler.postDelayed(accountTimeoutRunnable!!, 55000)
+        handler.postDelayed(accountTimeoutRunnable!!, 80000)
 
         hiddenWebView?.loadUrl("https://my.te.eg/user/login")
     }
