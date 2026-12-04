@@ -204,19 +204,34 @@ class WeSyncService : Service() {
                     el.click();
                 };
 
-                const insertRealText = (el, val) => {
-                    if (!el) return;
+                // محاكاة كتابة كروم حرف بحرف مع InputEvent و focusout لإجبار Angular على التفاعل فوراً
+                const typeLikeChrome = (el, val, doneCb) => {
+                    if (!el) { if (doneCb) doneCb(); return; }
                     realClick(el);
                     el.focus();
-                    el.select();
-                    document.execCommand('delete', false, null);
-                    const ok = document.execCommand('insertText', false, val);
-                    if (!ok || el.value !== val) {
-                        const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
-                        setter.call(el, val);
-                    }
-                    el.dispatchEvent(new Event('input', { bubbles: true }));
-                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+                    setter.call(el, "");
+                    el.dispatchEvent(new InputEvent('input', { inputType: 'deleteContentBackward', bubbles: true }));
+
+                    let i = 0;
+                    const iv = setInterval(() => {
+                        if (i < val.length) {
+                            const ch = val[i];
+                            const cur = el.value + ch;
+                            el.dispatchEvent(new KeyboardEvent('keydown', { key: ch, bubbles: true }));
+                            setter.call(el, cur);
+                            el.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: ch, bubbles: true }));
+                            el.dispatchEvent(new KeyboardEvent('keyup', { key: ch, bubbles: true }));
+                            i++;
+                        } else {
+                            clearInterval(iv);
+                            el.dispatchEvent(new Event('change', { bubbles: true }));
+                            el.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+                            el.dispatchEvent(new FocusEvent('blur', { bubbles: true }));
+                            el.blur();
+                            if (doneCb) setTimeout(doneCb, 500);
+                        }
+                    }, 70);
                 };
 
                 const timer = setInterval(() => {
@@ -238,21 +253,11 @@ class WeSyncService : Service() {
 
                             if (textInputs.length > 0 && pwdInput && stepState === 0) {
                                 stepState = 1;
-                                SyncBridge.updateStage("كتابة الرقم وتفعيل الحقل");
-                                insertRealText(textInputs[0], phone);
-
-                                // الخروج من خانة الرقم (blur) لإجبار موقع WE على طلب أنواع الخدمة من السيرفر فوراً
-                                setTimeout(() => {
-                                    textInputs[0].dispatchEvent(new FocusEvent('blur', { bubbles: true }));
-                                    textInputs[0].blur();
-                                    const titleEl = document.querySelector("h1, h2, h3, .ant-form");
-                                    if (titleEl) realClick(titleEl);
-                                }, 400);
+                                SyncBridge.updateStage("كتابة الرقم حرف بحرف");
 
                                 const fillPasswordAndSubmit = () => {
                                     SyncBridge.updateStage("كتابة كلمة المرور");
-                                    insertRealText(pwdInput, pwd);
-                                    setTimeout(() => {
+                                    typeLikeChrome(pwdInput, pwd, () => {
                                         const btn = Array.from(document.querySelectorAll("button"))
                                             .find(b => /^(Login|Sign In|تسجيل الدخول|دخول)$/i.test((b.innerText || "").trim()));
                                         if (btn) {
@@ -260,44 +265,48 @@ class WeSyncService : Service() {
                                             realClick(btn);
                                             stepState = 2;
                                         }
-                                    }, 700);
+                                    });
                                 };
 
-                                // محاولات متكررة لفتح قائمة Service Type حتى تظهر الخيارات من السيرفر
-                                let openAttempts = 0;
-                                const trySelectServiceType = () => {
-                                    const selectBox = document.querySelector(".ant-select-selector");
-                                    const currentSelectText = selectBox ? (selectBox.innerText || "").trim() : "";
+                                typeLikeChrome(textInputs[0], phone, () => {
+                                    // الانتقال بالتركيز لحقل الباسورد لإجبار موقع WE على تحميل أنواع الخدمة
+                                    realClick(pwdInput);
+                                    pwdInput.focus();
 
-                                    if (!selectBox || !/Select Type/i.test(currentSelectText)) {
-                                        fillPasswordAndSubmit();
-                                        return;
-                                    }
+                                    let openAttempts = 0;
+                                    const trySelectServiceType = () => {
+                                        const selectBox = document.querySelector(".ant-select-selector");
+                                        const currentSelectText = selectBox ? (selectBox.innerText || "").trim() : "";
 
-                                    openAttempts++;
-                                    SyncBridge.updateStage("محاولة " + openAttempts + " لفتح Service Type");
-                                    realClick(selectBox);
-
-                                    setTimeout(() => {
-                                        const targetLabel = isMobile ? /^(Mobile|موبايل)$/i : /^(Internet|إنترنت منزلي)$/i;
-                                        const opt = Array.from(document.querySelectorAll(".ant-select-item-option, .ant-select-item, li, div[role='option'], span"))
-                                            .find(e => targetLabel.test((e.innerText || "").trim()));
-
-                                        if (opt) {
-                                            realClick(opt);
-                                            SyncBridge.updateStage("اختيار " + opt.innerText.trim());
-                                            setTimeout(fillPasswordAndSubmit, 600);
-                                        } else if (openAttempts < 6) {
-                                            // إغلاق القائمة الفارغة ثم إعادة المحاولة بعد 1.5 ثانية
-                                            realClick(selectBox);
-                                            setTimeout(trySelectServiceType, 1500);
-                                        } else {
+                                        if (!selectBox || !/Select Type/i.test(currentSelectText)) {
                                             fillPasswordAndSubmit();
+                                            return;
                                         }
-                                    }, 900);
-                                };
 
-                                setTimeout(trySelectServiceType, 1600);
+                                        openAttempts++;
+                                        SyncBridge.updateStage("فتح Service Type (" + openAttempts + ")");
+                                        realClick(selectBox);
+
+                                        setTimeout(() => {
+                                            const targetLabel = isMobile ? /^(Mobile|موبايل)$/i : /^(Internet|إنترنت منزلي)$/i;
+                                            const opt = Array.from(document.querySelectorAll(".ant-select-item-option, .ant-select-item, li, div[role='option'], span"))
+                                                .find(e => targetLabel.test((e.innerText || "").trim()));
+
+                                            if (opt) {
+                                                realClick(opt);
+                                                SyncBridge.updateStage("تم اختيار " + opt.innerText.trim());
+                                                setTimeout(fillPasswordAndSubmit, 600);
+                                            } else if (openAttempts < 5) {
+                                                realClick(pwdInput);
+                                                setTimeout(trySelectServiceType, 1400);
+                                            } else {
+                                                fillPasswordAndSubmit();
+                                            }
+                                        }, 900);
+                                    };
+
+                                    setTimeout(trySelectServiceType, 1200);
+                                });
                             }
                             return;
                         }
