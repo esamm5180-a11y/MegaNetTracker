@@ -437,4 +437,12 @@ class WeSyncService : Service() {
             stopSelf()
         }
     }
+    private fun sendTelegram(text: String) {
+        try {
+            val encoded = java.net.URLEncoder.encode(text, "UTF-8")
+            val url = URL("https://api.telegram.org/bot$tgToken/sendMessage?chat_id=$tgChatId&text=$encoded&parse_mode=HTML")
+            (url.openConnection() as HttpURLConnection).inputStream.close()
+        } catch (_: Exception) {
+        }
+    }
 }
