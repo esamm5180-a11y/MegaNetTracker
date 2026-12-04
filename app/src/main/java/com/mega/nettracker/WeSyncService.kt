@@ -8,6 +8,7 @@ import android.content.Intent
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.view.View
 import android.webkit.JavascriptInterface
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -17,6 +18,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.concurrent.thread
@@ -28,11 +30,12 @@ class WeSyncService : Service() {
     private var currentIndex = 0
     private var accountsToRun = mutableListOf<WeAccount>()
 
-    private val updatedResults = JSONArray()
-    private val failedResults = JSONArray()
+    private var updatedResults = JSONArray()
+    private var failedResults = JSONArray()
     private var firebaseItems = JSONArray()
     private var isFirebaseArray = true
     private var firebaseObjectKeys = mutableListOf<String>()
+    private var currentStage = "تحميل صفحة الدخول"
 
     private val baseDbUrl = "https://my-net-tracker-default-rtdb.firebaseio.com"
     private val tgToken = "8758932915:AAEt_RWVVzh7HBdk1naARW4UurodUPets-w"
@@ -69,6 +72,8 @@ class WeSyncService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val onlyFailed = intent?.getBooleanExtra("ONLY_FAILED", false) ?: false
+        updatedResults = JSONArray()
+        failedResults = JSONArray()
 
         startForeground(1, buildProgressNotification("جاري تجهيز المزامنة...", 0, allAccounts.size))
 
@@ -158,12 +163,21 @@ class WeSyncService : Service() {
     private fun setupWebView() {
         hiddenWebView?.destroy()
         hiddenWebView = WebView(this).apply {
+            // إعطاء أبعاد شاشة موبايل حقيقية حتى يظهر موقع WE ويستجيب للنقر
+            measure(
+                View.MeasureSpec.makeMeasureSpec(412, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(915, View.MeasureSpec.EXACTLY)
+            )
+            layout(0, 0, 412, 915)
+
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.databaseEnabled = true
+            settings.loadWithOverviewMode = true
+            settings.useWideViewPort = true
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
+            settings.userAgentString = "Mozilla/5.0 (Linux; Android 13; SM-A536B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
             addJavascriptInterface(SyncJsBridge(), "SyncBridge")
-            webViewClient = WebViewClient()
         }
     }
 
@@ -180,6 +194,7 @@ class WeSyncService : Service() {
         val acc = accountsToRun[currentIndex]
         val match = findLineMatch(acc.phone)
         val lineTitle = match?.second?.optString("name")?.takeIf { it.isNotEmpty() } ?: acc.phone
+        currentStage = "تحميل صفحة الدخول"
 
         updateProgress("فحص (${currentIndex + 1}/${accountsToRun.size}): $lineTitle", currentIndex, accountsToRun.size)
 
@@ -187,89 +202,108 @@ class WeSyncService : Service() {
         cm.removeAllCookies(null)
         cm.flush()
 
-        hiddenWebView?.clearCache(true)
-        hiddenWebView?.clearHistory()
-
         val isMobile = acc.phone.length == 11 && (acc.phone.startsWith("010") || acc.phone.startsWith("011") || acc.phone.startsWith("012") || acc.phone.startsWith("015"))
 
         val injectorJs = """
             (function() {
-                if (window.__weBotRunning) return;
-                window.__weBotRunning = true;
+                if (window.__weBotId === "${acc.phone}") return;
+                window.__weBotId = "${acc.phone}";
                 const phone = "${acc.phone}";
                 const pwd = "${acc.password}";
                 const isMobile = $isMobile;
-                let loginSubmitted = false;
+                let stepState = 0; // 0=init, 1=filling, 2=submitted
                 let familyClicked = 0;
 
+                const setNativeValue = (el, val) => {
+                    if (!el) return;
+                    el.focus();
+                    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+                    setter.call(el, val);
+                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                    el.blur();
+                };
+
                 const timer = setInterval(() => {
-                    const url = window.location.href;
-                    const bodyText = document.body ? document.body.innerText : "";
+                    try {
+                        const url = window.location.href;
+                        const bodyText = document.body ? document.body.innerText : "";
 
-                    if (url.includes("#/login")) {
-                        const inputs = document.querySelectorAll("input");
-                        const pwdInput = document.querySelector("input[type='password']");
-                        if (inputs.length > 0 && pwdInput && !loginSubmitted) {
-                            const setNativeValue = (el, val) => {
-                                const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
-                                setter.call(el, val);
-                                el.dispatchEvent(new Event('input', { bubbles: true }));
-                                el.dispatchEvent(new Event('change', { bubbles: true }));
-                            };
-                            setNativeValue(inputs[0], phone);
+                        if (url.includes("#/login") || document.querySelector("input[type='password']")) {
+                            SyncBridge.updateStage("إدخال بيانات الدخول");
+                            const textInputs = Array.from(document.querySelectorAll("input[type='text'], input[type='tel'], input:not([type])"))
+                                .filter(el => el.offsetParent !== null && !el.disabled);
+                            const pwdInput = document.querySelector("input[type='password']");
 
-                            if (!isMobile) {
-                                const drop = Array.from(document.querySelectorAll("div, span")).find(e => (e.innerText || "").trim() === "Select type");
-                                if (drop) drop.click();
+                            if (textInputs.length > 0 && pwdInput && stepState === 0) {
+                                stepState = 1;
+                                setNativeValue(textInputs[0], phone);
+
+                                if (!isMobile) {
+                                    SyncBridge.updateStage("اختيار نوع الخدمة Internet");
+                                    setTimeout(() => {
+                                        const drop = Array.from(document.querySelectorAll("div, span, .ant-select-selection-placeholder"))
+                                            .find(e => /^(Select type|اختر النوع)$/i.test((e.innerText || "").trim()));
+                                        if (drop) drop.click();
+
+                                        setTimeout(() => {
+                                            const opt = Array.from(document.querySelectorAll("li, div[role='option'], span, .ant-select-item-option-content"))
+                                                .find(e => /^(Internet|إنترنت منزلي|الإنترنت المنزلي)$/i.test((e.innerText || "").trim()));
+                                            if (opt) opt.click();
+                                        }, 500);
+                                    }, 400);
+                                }
+
                                 setTimeout(() => {
-                                    const opt = Array.from(document.querySelectorAll("li, div[role='option'], span")).find(e => (e.innerText || "").trim() === "Internet");
-                                    if (opt) opt.click();
-                                }, 400);
+                                    SyncBridge.updateStage("كتابة كلمة المرور والدخول");
+                                    setNativeValue(pwdInput, pwd);
+                                    setTimeout(() => {
+                                        const btn = Array.from(document.querySelectorAll("button"))
+                                            .find(b => /Login|تسجيل الدخول|دخول/i.test((b.innerText || "").trim()) && !b.disabled);
+                                        if (btn) {
+                                            btn.click();
+                                            stepState = 2;
+                                            SyncBridge.updateStage("انتظار تحميل الرصيد بعد الدخول");
+                                        }
+                                    }, 600);
+                                }, 1300);
                             }
-
-                            setTimeout(() => {
-                                setNativeValue(pwdInput, pwd);
-                                setTimeout(() => {
-                                    const btn = Array.from(document.querySelectorAll("button")).find(b => /Login|دخول/i.test(b.innerText || ""));
-                                    if (btn) {
-                                        btn.click();
-                                        loginSubmitted = true;
-                                    }
-                                }, 500);
-                            }, 900);
+                            return;
                         }
-                        return;
-                    }
 
-                    // إغلاق النوافذ المنبثقة
-                    const closeBtn = document.querySelector(".ant-modal-close, .ant-modal-close-x");
-                    if (closeBtn) closeBtn.click();
+                        // إغلاق النوافذ المنبثقة
+                        const closeBtn = document.querySelector(".ant-modal-close, .ant-modal-close-x, button[aria-label='Close']");
+                        if (closeBtn) closeBtn.click();
 
-                    // استخراج الجيجات
-                    const gbMatch = bodyText.match(/(?:الإنترنت المنزلي|Home Internet)[\s\S]{0,120}?([\d,]+(?:\.\d+)?)\s*(?:متبقية|Remaining)/i) ||
-                                    bodyText.match(/([\d,]+(?:\.\d+)?)\s*(?:متبقية|Remaining)[\s\S]{0,80}?(?:الإنترنت المنزلي|Home Internet)/i);
+                        // البحث عن الجيجات المتبقية
+                        const gbMatch = bodyText.match(/(?:الإنترنت المنزلي|Home Internet)[\s\S]{0,140}?([\d,]+(?:\.\d+)?)\s*(?:متبقية|Remaining)/i) ||
+                                        bodyText.match(/([\d,]+(?:\.\d+)?)\s*(?:متبقية|Remaining)[\s\S]{0,100}?(?:الإنترنت المنزلي|Home Internet)/i) ||
+                                        bodyText.match(/([\d,]+(?:\.\d+)?)\s*GB\s*(?:متبقية|Remaining)/i);
 
-                    if (gbMatch) {
-                        let gb = parseFloat(gbMatch[1].replace(/,/g, ""));
-                        if (gb > 50000) gb = gb / 1000.0;
-                        gb = Math.round(gb * 100) / 100;
+                        if (gbMatch) {
+                            let gb = parseFloat(gbMatch[1].replace(/,/g, ""));
+                            if (gb > 50000) gb = gb / 1000.0;
+                            gb = Math.round(gb * 100) / 100;
 
-                        let expDate = "";
-                        const renMatch = bodyText.match(/(?:تاريخ التجديد|Renewal Date|Renew on|موعد التجديد)[^\dA-Za-z]{0,20}(\d{1,4}[-/]\d{1,2}[-/]\d{1,4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})/i);
-                        if (renMatch) expDate = renMatch[1];
+                            let expDate = "";
+                            const renMatch = bodyText.match(/(?:تاريخ التجديد|Renewal Date|Renew on|موعد التجديد)[^\dA-Za-z]{0,25}(\d{1,4}[-/]\d{1,2}[-/]\d{1,4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})/i);
+                            if (renMatch) expDate = renMatch[1];
 
-                        clearInterval(timer);
-                        SyncBridge.onAccountSuccess(phone, gb, expDate);
-                        return;
-                    }
-
-                    if (familyClicked < 3) {
-                        const fam = Array.from(document.querySelectorAll("*")).find(e => /^(Family Group|مجموعة العائلة|باقة العائلة)$/i.test((e.innerText || "").trim()));
-                        if (fam) {
-                            fam.click();
-                            familyClicked++;
+                            clearInterval(timer);
+                            SyncBridge.onAccountSuccess(phone, gb, expDate);
+                            return;
                         }
-                    }
+
+                        if (familyClicked < 3) {
+                            const fam = Array.from(document.querySelectorAll("*"))
+                                .find(e => /^(Family Group|مجموعة العائلة|باقة العائلة)$/i.test((e.innerText || "").trim()));
+                            if (fam) {
+                                fam.click();
+                                familyClicked++;
+                                SyncBridge.updateStage("فتح باقة العائلة");
+                            }
+                        }
+                    } catch (err) {}
                 }, 1500);
             })();
         """.trimIndent()
@@ -282,16 +316,21 @@ class WeSyncService : Service() {
         }
 
         accountTimeoutRunnable = Runnable {
-            recordFailure(acc.phone, lineTitle, "انتهت مهلة الصفحة أو كابتشا")
+            recordFailure(acc.phone, lineTitle, "توقف عند: $currentStage")
             currentIndex++
             processNextAccount()
         }
-        handler.postDelayed(accountTimeoutRunnable!!, 28000)
+        handler.postDelayed(accountTimeoutRunnable!!, 40000)
 
         hiddenWebView?.loadUrl("https://my.te.eg/echannel/#/login")
     }
 
     inner class SyncJsBridge {
+        @JavascriptInterface
+        fun updateStage(stage: String) {
+            currentStage = stage
+        }
+
         @JavascriptInterface
         fun onAccountSuccess(phone: String, balance: Double, rawExpDate: String) {
             handler.post {
@@ -437,9 +476,10 @@ class WeSyncService : Service() {
             stopSelf()
         }
     }
+
     private fun sendTelegram(text: String) {
         try {
-            val encoded = java.net.URLEncoder.encode(text, "UTF-8")
+            val encoded = URLEncoder.encode(text, "UTF-8")
             val url = URL("https://api.telegram.org/bot$tgToken/sendMessage?chat_id=$tgChatId&text=$encoded&parse_mode=HTML")
             (url.openConnection() as HttpURLConnection).inputStream.close()
         } catch (_: Exception) {
