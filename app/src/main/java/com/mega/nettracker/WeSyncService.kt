@@ -8,6 +8,7 @@ import android.content.Intent
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.view.KeyCharacterMap
 import android.view.View
 import android.webkit.JavascriptInterface
 import android.webkit.WebSettings
@@ -164,6 +165,8 @@ class WeSyncService : Service() {
     private fun setupWebView() {
         hiddenWebView?.destroy()
         hiddenWebView = WebView(this).apply {
+            isFocusable = true
+            isFocusableInTouchMode = true
             measure(
                 View.MeasureSpec.makeMeasureSpec(412, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(915, View.MeasureSpec.EXACTLY)
@@ -178,6 +181,22 @@ class WeSyncService : Service() {
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
             settings.userAgentString = "Mozilla/5.0 (Linux; Android 13; SM-A536B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
             addJavascriptInterface(SyncJsBridge(), "SyncBridge")
+        }
+    }
+
+    // إرسال ضغطات كيبورد حقيقية من نظام أندرويد لكي يلتقطها Angular فوراً
+    private fun typeNativeText(text: String, onDone: () -> Unit) {
+        handler.post {
+            val wv = hiddenWebView ?: return@post
+            wv.requestFocus()
+            val kcm = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD)
+            val events = kcm.getEvents(text.toCharArray())
+            if (events != null) {
+                for (ev in events) {
+                    wv.dispatchKeyEvent(ev)
+                }
+            }
+            handler.postDelayed(onDone, 700)
         }
     }
 
@@ -218,7 +237,7 @@ class WeSyncService : Service() {
                 const realClick = (el) => {
                     if (!el) return;
                     const rect = el.getBoundingClientRect();
-                    const opts = { bubbles: true, cancelable: true, view: window, clientX: rect.left + 5, clientY: rect.top + 5 };
+                    const opts = { bubbles: true, cancelable: true, view: window, clientX: rect.left + 8, clientY: rect.top + 8 };
                     el.dispatchEvent(new PointerEvent('pointerdown', opts));
                     el.dispatchEvent(new MouseEvent('mousedown', opts));
                     el.dispatchEvent(new PointerEvent('pointerup', opts));
@@ -226,19 +245,59 @@ class WeSyncService : Service() {
                     el.click();
                 };
 
-                const setNativeValue = (el, val) => {
-                    if (!el) return;
-                    el.focus();
-                    el.dispatchEvent(new FocusEvent('focus', { bubbles: true }));
-                    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
-                    setter.call(el, val);
-                    el.dispatchEvent(new KeyboardEvent('keydown', { key: '0', bubbles: true }));
-                    el.dispatchEvent(new Event('input', { bubbles: true }));
-                    el.dispatchEvent(new KeyboardEvent('keyup', { key: '0', bubbles: true }));
-                    el.dispatchEvent(new Event('change', { bubbles: true }));
-                    el.dispatchEvent(new FocusEvent('blur', { bubbles: true }));
-                    el.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
-                    el.blur();
+                window.__afterPhoneTyped = function() {
+                    SyncBridge.updateStage("كتابة الرقم تمت، انتظار ظهور Internet");
+                    setTimeout(() => {
+                        const selectBox = document.querySelector(".ant-select-selector");
+                        const currentSelectText = selectBox ? (selectBox.innerText || "").trim() : "";
+
+                        if (/Select Type/i.test(currentSelectText)) {
+                            realClick(selectBox);
+                            let tries = 0;
+                            const waitOptions = setInterval(() => {
+                                tries++;
+                                const targetLabel = isMobile ? /^(Mobile|موبايل)$/i : /^(Internet|إنترنت منزلي)$/i;
+                                const opt = Array.from(document.querySelectorAll(".ant-select-item-option, .ant-select-item, li, div[role='option'], span"))
+                                    .find(e => targetLabel.test((e.innerText || "").trim()));
+
+                                if (opt) {
+                                    clearInterval(waitOptions);
+                                    realClick(opt);
+                                    SyncBridge.updateStage("تم اختيار " + opt.innerText.trim());
+                                    setTimeout(focusPassword, 600);
+                                } else if (tries >= 8) {
+                                    clearInterval(waitOptions);
+                                    SyncBridge.updateStage("القائمة ظهرت: " + document.body.innerText.slice(-60));
+                                    focusPassword();
+                                }
+                            }, 500);
+                        } else {
+                            SyncBridge.updateStage("النوع محدد: " + currentSelectText);
+                            focusPassword();
+                        }
+                    }, 1800);
+                };
+
+                const focusPassword = () => {
+                    const pwdInput = document.querySelector("input[type='password']");
+                    if (pwdInput) {
+                        realClick(pwdInput);
+                        pwdInput.focus();
+                        pwdInput.value = "";
+                        SyncBridge.typePasswordNative(pwd);
+                    }
+                };
+
+                window.__afterPwdTyped = function() {
+                    setTimeout(() => {
+                        const btn = Array.from(document.querySelectorAll("button"))
+                            .find(b => /Sign In|Login|تسجيل الدخول|دخول/i.test((b.innerText || "").trim()));
+                        if (btn) {
+                            SyncBridge.updateStage("الضغط على Sign In (" + (btn.disabled ? "معطل" : "مفعل") + ")");
+                            realClick(btn);
+                            stepState = 2;
+                        }
+                    }, 700);
                 };
 
                 const timer = setInterval(() => {
@@ -267,55 +326,11 @@ class WeSyncService : Service() {
 
                             if (textInputs.length > 0 && pwdInput && stepState === 0) {
                                 stepState = 1;
-                                SyncBridge.updateStage("إدخال رقم الخدمة وانتظار تحميل الأنواع");
-                                setNativeValue(textInputs[0], phone);
-
-                                const fillPasswordAndSubmit = () => {
-                                    SyncBridge.updateStage("كتابة كلمة المرور");
-                                    setNativeValue(pwdInput, pwd);
-                                    setTimeout(() => {
-                                        const btn = Array.from(document.querySelectorAll("button"))
-                                            .find(b => /Sign In|Login|تسجيل الدخول|دخول/i.test((b.innerText || "").trim()));
-                                        if (btn) {
-                                            SyncBridge.updateStage("الضغط على Sign In (" + (btn.disabled ? "معطل" : "مفعل") + ")");
-                                            realClick(btn);
-                                            stepState = 2;
-                                        }
-                                    }, 800);
-                                };
-
-                                // انتظار 2.5 ثانية بعد كتابة الرقم حتى يحمّل موقع WE أنواع الخدمة من السيرفر
-                                setTimeout(() => {
-                                    const selectBox = document.querySelector(".ant-select-selector");
-                                    const currentSelectText = selectBox ? (selectBox.innerText || "").trim() : "";
-
-                                    if (/Select Type/i.test(currentSelectText)) {
-                                        SyncBridge.updateStage("فتح قائمة Service Type");
-                                        realClick(selectBox);
-
-                                        let tries = 0;
-                                        const waitOptions = setInterval(() => {
-                                            tries++;
-                                            const targetLabel = isMobile ? /^(Mobile|موبايل)$/i : /^(Internet|إنترنت منزلي)$/i;
-                                            const opt = Array.from(document.querySelectorAll(".ant-select-item-option, .ant-select-item, li, div[role='option'], span"))
-                                                .find(e => targetLabel.test((e.innerText || "").trim()));
-
-                                            if (opt) {
-                                                clearInterval(waitOptions);
-                                                realClick(opt);
-                                                SyncBridge.updateStage("تم اختيار " + opt.innerText.trim());
-                                                setTimeout(fillPasswordAndSubmit, 600);
-                                            } else if (tries >= 8) {
-                                                clearInterval(waitOptions);
-                                                SyncBridge.updateStage("القائمة لم تظهر خيار " + (isMobile ? "Mobile" : "Internet"));
-                                                fillPasswordAndSubmit();
-                                            }
-                                        }, 500);
-                                    } else {
-                                        SyncBridge.updateStage("النوع محدد تلقائياً: " + currentSelectText);
-                                        fillPasswordAndSubmit();
-                                    }
-                                }, 2500);
+                                SyncBridge.updateStage("إدخال الرقم بالكيبورد الأصلي");
+                                realClick(textInputs[0]);
+                                textInputs[0].focus();
+                                textInputs[0].value = "";
+                                SyncBridge.typePhoneNative(phone);
                             }
                             return;
                         }
@@ -382,6 +397,20 @@ class WeSyncService : Service() {
         @JavascriptInterface
         fun updateHint(hint: String) {
             lastScreenHint = hint
+        }
+
+        @JavascriptInterface
+        fun typePhoneNative(phone: String) {
+            typeNativeText(phone) {
+                hiddenWebView?.evaluateJavascript("window.__afterPhoneTyped && window.__afterPhoneTyped();", null)
+            }
+        }
+
+        @JavascriptInterface
+        fun typePasswordNative(pwd: String) {
+            typeNativeText(pwd) {
+                hiddenWebView?.evaluateJavascript("window.__afterPwdTyped && window.__afterPwdTyped();", null)
+            }
         }
 
         @JavascriptInterface
