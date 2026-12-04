@@ -44,6 +44,7 @@ class WeSyncService : Service() {
 
     data class WeAccount(val phone: String, val password: String)
 
+    // تجربة على خط أرضي واحد وخط موبايل واحد أولاً للتأكد من السرعة والنتيجة
     private val allAccounts = listOf(
         WeAccount("0402087368", "01007207529wo"),
         WeAccount("01555320760", "01007207529wo")
@@ -149,10 +150,12 @@ class WeSyncService : Service() {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.databaseEnabled = true
+            settings.cacheMode = WebSettings.LOAD_DEFAULT
             settings.loadWithOverviewMode = true
             settings.useWideViewPort = true
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-            settings.userAgentString = "Mozilla/5.0 (Linux; Android 13; SM-A536B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+            // استخدام بصمة كروم سطح المكتب (Desktop) مثل التطبيق الآخر حتى يحمّل الموقع كل الخيارات والـ API فوراً
+            settings.userAgentString = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
             webChromeClient = WebChromeClient()
             addJavascriptInterface(SyncJsBridge(), "SyncBridge")
         }
@@ -172,14 +175,10 @@ class WeSyncService : Service() {
         val acc = accountsToRun[currentIndex]
         val match = findLineMatch(acc.phone)
         val lineTitle = match?.second?.optString("name")?.takeIf { it.isNotEmpty() } ?: acc.phone
-        currentStage = "تحميل صفحة الدخول"
+        currentStage = "فتح بوابة WE"
         lastScreenHint = ""
 
         updateProgress("(${currentIndex + 1}/${accountsToRun.size}) $lineTitle — $currentStage", currentIndex, accountsToRun.size)
-
-        val cm = android.webkit.CookieManager.getInstance()
-        cm.removeAllCookies(null)
-        cm.flush()
 
         val isMobile = acc.phone.length == 11 && (acc.phone.startsWith("010") || acc.phone.startsWith("011") || acc.phone.startsWith("012") || acc.phone.startsWith("015"))
 
@@ -192,6 +191,43 @@ class WeSyncService : Service() {
                 const isMobile = $isMobile;
                 let stepState = 0;
                 let navClicks = 0;
+                let finished = false;
+
+                // اعتراض استجابات الشبكة (API) لقراءة الجيجات وتاريخ التجديد من السيرفر مباشرة
+                const inspectApiPayload = (text) => {
+                    if (finished || !text || text.length < 20) return;
+                    try {
+                        if (text.includes("remaining") || text.includes("Remaining") || text.includes("freeAmount") || text.includes("totalAmount")) {
+                            const remMatch = text.match(/"(?:remaining|freeAmount|remainingAmount|remainingQuota)"\s*:\s*"?([\d.]+)"?/i);
+                            if (remMatch) {
+                                let val = parseFloat(remMatch[1]);
+                                if (val > 50000) val = val / 1024.0;
+                                val = Math.round(val * 100) / 100;
+                                const expMatch = text.match(/"(?:renewalDate|expiryDate|endDate|nextRenewalDate)"\s*:\s*"([^"]+)"/i);
+                                const exp = expMatch ? expMatch[1] : "";
+                                if (val >= 0 && val < 10000) {
+                                    finished = true;
+                                    SyncBridge.onAccountSuccess(phone, val, exp);
+                                }
+                            }
+                        }
+                    } catch (e) {}
+                };
+
+                const origFetch = window.fetch;
+                window.fetch = async function(...args) {
+                    const res = await origFetch.apply(this, args);
+                    try { res.clone().text().then(inspectApiPayload); } catch (e) {}
+                    return res;
+                };
+
+                const origOpen = XMLHttpRequest.prototype.open;
+                XMLHttpRequest.prototype.open = function() {
+                    this.addEventListener('load', function() {
+                        try { inspectApiPayload(this.responseText); } catch (e) {}
+                    });
+                    return origOpen.apply(this, arguments);
+                };
 
                 const realClick = (el) => {
                     if (!el) return;
@@ -204,113 +240,90 @@ class WeSyncService : Service() {
                     el.click();
                 };
 
-                // محاكاة كتابة كروم حرف بحرف مع InputEvent و focusout لإجبار Angular على التفاعل فوراً
-                const typeLikeChrome = (el, val, doneCb) => {
-                    if (!el) { if (doneCb) doneCb(); return; }
+                const fillInput = (el, val) => {
+                    if (!el) return;
                     realClick(el);
                     el.focus();
                     const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
-                    setter.call(el, "");
-                    el.dispatchEvent(new InputEvent('input', { inputType: 'deleteContentBackward', bubbles: true }));
-
-                    let i = 0;
-                    const iv = setInterval(() => {
-                        if (i < val.length) {
-                            const ch = val[i];
-                            const cur = el.value + ch;
-                            el.dispatchEvent(new KeyboardEvent('keydown', { key: ch, bubbles: true }));
-                            setter.call(el, cur);
-                            el.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: ch, bubbles: true }));
-                            el.dispatchEvent(new KeyboardEvent('keyup', { key: ch, bubbles: true }));
-                            i++;
-                        } else {
-                            clearInterval(iv);
-                            el.dispatchEvent(new Event('change', { bubbles: true }));
-                            el.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
-                            el.dispatchEvent(new FocusEvent('blur', { bubbles: true }));
-                            el.blur();
-                            if (doneCb) setTimeout(doneCb, 500);
-                        }
-                    }, 70);
+                    setter.call(el, val);
+                    el.dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: val, bubbles: true }));
+                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                    el.dispatchEvent(new FocusEvent('blur', { bubbles: true }));
                 };
 
                 const timer = setInterval(() => {
+                    if (finished) { clearInterval(timer); return; }
                     try {
                         const url = window.location.href;
                         const bodyText = document.body ? document.body.innerText : "";
                         const shortText = bodyText.replace(/\s+/g, ' ').trim().slice(0, 140);
                         SyncBridge.updateHint(shortText);
 
-                        if (stepState === 0 && (localStorage.length > 0 || sessionStorage.length > 0)) {
-                            localStorage.clear();
-                            sessionStorage.clear();
+                        // تسجيل الخروج تلقائياً لو كان هناك حساب سابق مفتوح
+                        if (stepState === 0 && !url.includes("#/login") && (bodyText.includes("Sign Out") || bodyText.includes("تسجيل الخروج"))) {
+                            const outBtn = Array.from(document.querySelectorAll("a, button, span, div"))
+                                .find(e => /^(Sign Out|Logout|تسجيل الخروج)$/i.test((e.innerText || "").trim()));
+                            if (outBtn) {
+                                SyncBridge.updateStage("تسجيل خروج الحساب السابق");
+                                realClick(outBtn);
+                                return;
+                            }
                         }
 
                         if (url.includes("#/login") || document.querySelector("input[type='password']")) {
                             const textInputs = Array.from(document.querySelectorAll("input[type='text'], input[type='tel'], input:not([type])"))
-                                .filter(el => el.offsetParent !== null && !el.disabled && !el.readOnly && !el.closest('.ant-select'));
+                                .filter(el => el.offsetParent !== null && !el.disabled && !el.readOnly && !el.closest('.ant-select') && !el.closest('.ant-modal'));
                             const pwdInput = document.querySelector("input[type='password']");
+
+                            // التحقق من ظهور نافذة الكابتشا Verification
+                            if (bodyText.includes("Verification") || bodyText.includes("Enter Code")) {
+                                SyncBridge.updateStage("اكتب كود الكابتشا الظاهر واضغط Ok");
+                                return;
+                            }
 
                             if (textInputs.length > 0 && pwdInput && stepState === 0) {
                                 stepState = 1;
-                                SyncBridge.updateStage("كتابة الرقم حرف بحرف");
+                                SyncBridge.updateStage("إدخال الرقم والبيانات");
+                                fillInput(textInputs[0], phone);
 
                                 const fillPasswordAndSubmit = () => {
-                                    SyncBridge.updateStage("كتابة كلمة المرور");
-                                    typeLikeChrome(pwdInput, pwd, () => {
+                                    fillInput(pwdInput, pwd);
+                                    setTimeout(() => {
                                         const btn = Array.from(document.querySelectorAll("button"))
                                             .find(b => /^(Login|Sign In|تسجيل الدخول|دخول)$/i.test((b.innerText || "").trim()));
-                                        if (btn) {
+                                        if (btn && !btn.disabled) {
                                             SyncBridge.updateStage("ضغط Login");
                                             realClick(btn);
                                             stepState = 2;
                                         }
-                                    });
+                                    }, 500);
                                 };
 
-                                typeLikeChrome(textInputs[0], phone, () => {
-                                    // الانتقال بالتركيز لحقل الباسورد لإجبار موقع WE على تحميل أنواع الخدمة
-                                    realClick(pwdInput);
-                                    pwdInput.focus();
+                                setTimeout(() => {
+                                    const selectBox = document.querySelector(".ant-select-selector");
+                                    const currentSelectText = selectBox ? (selectBox.innerText || "").trim() : "";
 
-                                    let openAttempts = 0;
-                                    const trySelectServiceType = () => {
-                                        const selectBox = document.querySelector(".ant-select-selector");
-                                        const currentSelectText = selectBox ? (selectBox.innerText || "").trim() : "";
-
-                                        if (!selectBox || !/Select Type/i.test(currentSelectText)) {
-                                            fillPasswordAndSubmit();
-                                            return;
-                                        }
-
-                                        openAttempts++;
-                                        SyncBridge.updateStage("فتح Service Type (" + openAttempts + ")");
+                                    if (selectBox && /Select Type/i.test(currentSelectText)) {
                                         realClick(selectBox);
-
                                         setTimeout(() => {
                                             const targetLabel = isMobile ? /^(Mobile|موبايل)$/i : /^(Internet|إنترنت منزلي)$/i;
                                             const opt = Array.from(document.querySelectorAll(".ant-select-item-option, .ant-select-item, li, div[role='option'], span"))
                                                 .find(e => targetLabel.test((e.innerText || "").trim()));
-
                                             if (opt) {
                                                 realClick(opt);
-                                                SyncBridge.updateStage("تم اختيار " + opt.innerText.trim());
-                                                setTimeout(fillPasswordAndSubmit, 600);
-                                            } else if (openAttempts < 5) {
-                                                realClick(pwdInput);
-                                                setTimeout(trySelectServiceType, 1400);
-                                            } else {
-                                                fillPasswordAndSubmit();
+                                                SyncBridge.updateStage("اختيار " + opt.innerText.trim());
                                             }
-                                        }, 900);
-                                    };
-
-                                    setTimeout(trySelectServiceType, 1200);
-                                });
+                                            setTimeout(fillPasswordAndSubmit, 500);
+                                        }, 700);
+                                    } else {
+                                        fillPasswordAndSubmit();
+                                    }
+                                }, 1000);
                             }
                             return;
                         }
 
+                        // داخل الحساب بعد الدخول بنجاح
                         const closeBtn = document.querySelector(".ant-modal-close, .ant-modal-close-x, button[aria-label='Close']");
                         if (closeBtn) realClick(closeBtn);
 
@@ -318,7 +331,8 @@ class WeSyncService : Service() {
                                         bodyText.match(/([\d,]+(?:\.\d+)?)\s*(?:GB)?\s*(?:متبقية|Remaining)[\s\S]{0,140}?(?:الإنترنت المنزلي|Home Internet|Internet|الإنترنت)/i) ||
                                         bodyText.match(/([\d,]+(?:\.\d+)?)\s*GB\s*(?:متبقية|Remaining)/i);
 
-                        if (gbMatch) {
+                        if (gbMatch && !finished) {
+                            finished = true;
                             let gb = parseFloat(gbMatch[1].replace(/,/g, ""));
                             if (gb > 50000) gb = gb / 1000.0;
                             gb = Math.round(gb * 100) / 100;
@@ -342,7 +356,7 @@ class WeSyncService : Service() {
                             }
                         }
                     } catch (err) {}
-                }, 1500);
+                }, 1200);
             })();
         """.trimIndent()
 
@@ -357,11 +371,11 @@ class WeSyncService : Service() {
             val detail = if (lastScreenHint.isNotEmpty()) "$currentStage ($lastScreenHint)" else currentStage
             recordFailure(acc.phone, lineTitle, detail)
             currentIndex++
-            handler.postDelayed({ processNextAccount() }, 3000)
+            handler.postDelayed({ processNextAccount() }, 2000)
         }
-        handler.postDelayed(accountTimeoutRunnable!!, 42000)
+        handler.postDelayed(accountTimeoutRunnable!!, 55000)
 
-        hiddenWebView?.loadUrl("https://my.te.eg/echannel/#/login")
+        hiddenWebView?.loadUrl("https://my.te.eg/user/login")
     }
 
     inner class SyncJsBridge {
@@ -401,7 +415,7 @@ class WeSyncService : Service() {
                     handler.postDelayed({
                         currentIndex++
                         processNextAccount()
-                    }, 3000)
+                    }, 2000)
                 }
             }
         }
