@@ -44,7 +44,6 @@ class WeSyncService : Service() {
 
     data class WeAccount(val phone: String, val password: String)
 
-    // التركيز على خط 0402085513
     private val defaultAccounts = listOf(
         WeAccount("0402085513", "01007207529wo")
     )
@@ -52,7 +51,6 @@ class WeSyncService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val onlyFailed = intent?.getBooleanExtra("ONLY_FAILED", false) ?: false
         updatedResults = JSONArray()
         failedResults = JSONArray()
 
@@ -62,7 +60,6 @@ class WeSyncService : Service() {
             fetchFirebaseLines()
             accountsToRun.clear()
 
-            // البحث عن باسورد 0402085513 في Firebase إن وجد، وإلا استخدام الافتراضي
             for (acc in defaultAccounts) {
                 val match = findLineMatch(acc.phone)
                 val fbPass = match?.second?.optString("password")
@@ -160,9 +157,11 @@ class WeSyncService : Service() {
     }
 
     private var accountTimeoutRunnable: Runnable? = null
+    private var injectorHeartbeatRunnable: Runnable? = null
 
     private fun processNextAccount() {
         accountTimeoutRunnable?.let { handler.removeCallbacks(it) }
+        injectorHeartbeatRunnable?.let { handler.removeCallbacks(it) }
 
         if (currentIndex >= accountsToRun.size) {
             finishSyncAndNotify()
@@ -312,6 +311,7 @@ class WeSyncService : Service() {
                             return;
                         }
 
+                        // داخل الحساب بعد الدخول!
                         const closeBtn = document.querySelector(".ant-modal-close, .ant-modal-close-x, button[aria-label='Close']");
                         if (closeBtn) realClick(closeBtn);
 
@@ -321,13 +321,16 @@ class WeSyncService : Service() {
                         }
 
                         if (capturedRem < 0) {
-                            const remMatch = bodyText.match(/(?:Home Internet|الإنترنت المنزلي|Mobile|الموبايل)?[\s\S]{0,60}?([\d,]+(?:\.\d+)?)\s*(?:GB)?\s*(?:Remaining|متبقية)/i);
+                            // قراءة الرقم من الدائرة مثل "2,885 Remaining" أو "1,871 Remaining"
+                            const remMatch = bodyText.match(/([\d,]+(?:\.\d+)?)\s*(?:GB)?\s*(?:Remaining|متبقية)/i);
                             if (remMatch) {
                                 let val = parseFloat(remMatch[1].replace(/,/g, ""));
-                                if (!isNaN(val) && val >= 0 && val <= 10000) {
+                                if (!isNaN(val) && val >= 0 && val <= 15000) {
                                     capturedRem = Math.round(val * 100) / 100;
                                     SyncBridge.updateStage("تم التقاط الرصيد: " + capturedRem + " GB");
                                 }
+                            } else {
+                                SyncBridge.updateStage("جاري انتظار تحميل الدائرة...");
                             }
                         }
 
@@ -353,7 +356,7 @@ class WeSyncService : Service() {
                                             clearInterval(timer);
                                             SyncBridge.onAccountSuccess(phone, managedNum, capturedRem, capturedExp);
                                         }
-                                    }, 3000);
+                                    }, 2500);
                                     return;
                                 }
                             }
@@ -366,7 +369,7 @@ class WeSyncService : Service() {
                             }
                         }
                     } catch (err) {}
-                }, 1200);
+                }, 1000);
             })();
         """.trimIndent()
 
@@ -377,7 +380,17 @@ class WeSyncService : Service() {
             }
         }
 
+        // نبضة حقن مستمرة كل ثانيتين لضمان عدم توقف السكريبت بعد أي إعادة توجيه داخل الموقع
+        injectorHeartbeatRunnable = object : Runnable {
+            override fun run() {
+                hiddenWebView?.evaluateJavascript(injectorJs, null)
+                handler.postDelayed(this, 2000)
+            }
+        }
+        handler.postDelayed(injectorHeartbeatRunnable!!, 1500)
+
         accountTimeoutRunnable = Runnable {
+            injectorHeartbeatRunnable?.let { handler.removeCallbacks(it) }
             val detail = if (lastScreenHint.isNotEmpty()) "$currentStage ($lastScreenHint)" else currentStage
             recordFailure(acc.phone, lineTitle, detail)
             currentIndex++
@@ -405,6 +418,7 @@ class WeSyncService : Service() {
         fun onAccountSuccess(phone: String, managedPhone: String, balance: Double, rawExpDate: String) {
             handler.post {
                 accountTimeoutRunnable?.let { handler.removeCallbacks(it) }
+                injectorHeartbeatRunnable?.let { handler.removeCallbacks(it) }
                 thread {
                     val match = findLineMatch(phone, managedPhone)
                     val lineTitle = match?.second?.optString("name")?.takeIf { it.isNotEmpty() } ?: phone
@@ -413,7 +427,7 @@ class WeSyncService : Service() {
                     var dbStatus = "غير مطابق في القاعدة"
                     if (match != null) {
                         val ok = patchFirebaseLine(match.first, match.second, balance, formattedExp)
-                        dbStatus = if (ok) "تم التحديث في Firebase ✅" else "فشل الحفظ في Firebase ⚠️"
+                        dbStatus = if (ok) "تم التحديث ✅" else "فشل الحفظ ⚠️"
                     }
 
                     val item = JSONObject().apply {
@@ -427,7 +441,7 @@ class WeSyncService : Service() {
                     handler.postDelayed({
                         currentIndex++
                         processNextAccount()
-                    }, 2000)
+                    }, 1500)
                 }
             }
         }
@@ -563,6 +577,7 @@ class WeSyncService : Service() {
 
     override fun onDestroy() {
         accountTimeoutRunnable?.let { handler.removeCallbacks(it) }
+        injectorHeartbeatRunnable?.let { handler.removeCallbacks(it) }
         handler.removeCallbacksAndMessages(null)
         MainActivity.hideLiveBrowser()
         hiddenWebView?.destroy()
