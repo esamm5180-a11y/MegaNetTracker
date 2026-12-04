@@ -8,7 +8,6 @@ import android.content.Intent
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.view.KeyCharacterMap
 import android.view.View
 import android.webkit.JavascriptInterface
 import android.webkit.WebSettings
@@ -45,8 +44,10 @@ class WeSyncService : Service() {
 
     data class WeAccount(val phone: String, val password: String)
 
+    // تجربة على خط أرضي واحد وخط موبايل واحد أولاً
     private val allAccounts = listOf(
         WeAccount("0402087368", "01007207529wo"),
+        WeAccount("01555320760", "01007207529wo")
     )
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -144,8 +145,6 @@ class WeSyncService : Service() {
     private fun setupWebView() {
         hiddenWebView?.destroy()
         hiddenWebView = WebView(this).apply {
-            isFocusable = true
-            isFocusableInTouchMode = true
             measure(
                 View.MeasureSpec.makeMeasureSpec(412, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(915, View.MeasureSpec.EXACTLY)
@@ -160,22 +159,6 @@ class WeSyncService : Service() {
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
             settings.userAgentString = "Mozilla/5.0 (Linux; Android 13; SM-A536B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
             addJavascriptInterface(SyncJsBridge(), "SyncBridge")
-        }
-    }
-
-    // إرسال ضغطات كيبورد حقيقية من نظام أندرويد لكي يلتقطها Angular فوراً
-    private fun typeNativeText(text: String, onDone: () -> Unit) {
-        handler.post {
-            val wv = hiddenWebView ?: return@post
-            wv.requestFocus()
-            val kcm = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD)
-            val events = kcm.getEvents(text.toCharArray())
-            if (events != null) {
-                for (ev in events) {
-                    wv.dispatchKeyEvent(ev)
-                }
-            }
-            handler.postDelayed(onDone, 700)
         }
     }
 
@@ -211,7 +194,7 @@ class WeSyncService : Service() {
                 const pwd = "${acc.password}";
                 const isMobile = $isMobile;
                 let stepState = 0;
-                let familyClicked = 0;
+                let navClicks = 0;
 
                 const realClick = (el) => {
                     if (!el) return;
@@ -224,66 +207,27 @@ class WeSyncService : Service() {
                     el.click();
                 };
 
-                window.__afterPhoneTyped = function() {
-                    SyncBridge.updateStage("كتابة الرقم تمت، انتظار ظهور Internet");
-                    setTimeout(() => {
-                        const selectBox = document.querySelector(".ant-select-selector");
-                        const currentSelectText = selectBox ? (selectBox.innerText || "").trim() : "";
-
-                        if (/Select Type/i.test(currentSelectText)) {
-                            realClick(selectBox);
-                            let tries = 0;
-                            const waitOptions = setInterval(() => {
-                                tries++;
-                                const targetLabel = isMobile ? /^(Mobile|موبايل)$/i : /^(Internet|إنترنت منزلي)$/i;
-                                const opt = Array.from(document.querySelectorAll(".ant-select-item-option, .ant-select-item, li, div[role='option'], span"))
-                                    .find(e => targetLabel.test((e.innerText || "").trim()));
-
-                                if (opt) {
-                                    clearInterval(waitOptions);
-                                    realClick(opt);
-                                    SyncBridge.updateStage("تم اختيار " + opt.innerText.trim());
-                                    setTimeout(focusPassword, 600);
-                                } else if (tries >= 8) {
-                                    clearInterval(waitOptions);
-                                    SyncBridge.updateStage("القائمة ظهرت: " + document.body.innerText.slice(-60));
-                                    focusPassword();
-                                }
-                            }, 500);
-                        } else {
-                            SyncBridge.updateStage("النوع محدد: " + currentSelectText);
-                            focusPassword();
-                        }
-                    }, 1800);
-                };
-
-                const focusPassword = () => {
-                    const pwdInput = document.querySelector("input[type='password']");
-                    if (pwdInput) {
-                        realClick(pwdInput);
-                        pwdInput.focus();
-                        pwdInput.value = "";
-                        SyncBridge.typePasswordNative(pwd);
+                // دالة Chromium الأصلية لإدخال النص كأنه كيبورد حقيقي لكي يلتقطه Angular فوراً
+                const insertRealText = (el, val) => {
+                    if (!el) return;
+                    realClick(el);
+                    el.focus();
+                    el.select();
+                    document.execCommand('delete', false, null);
+                    const ok = document.execCommand('insertText', false, val);
+                    if (!ok || el.value !== val) {
+                        const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+                        setter.call(el, val);
                     }
-                };
-
-                window.__afterPwdTyped = function() {
-                    setTimeout(() => {
-                        const btn = Array.from(document.querySelectorAll("button"))
-                            .find(b => /Sign In|Login|تسجيل الدخول|دخول/i.test((b.innerText || "").trim()));
-                        if (btn) {
-                            SyncBridge.updateStage("الضغط على Sign In (" + (btn.disabled ? "معطل" : "مفعل") + ")");
-                            realClick(btn);
-                            stepState = 2;
-                        }
-                    }, 700);
+                    el.dispatchEvent(new Event('input', { bubbles: true }));
+                    el.dispatchEvent(new Event('change', { bubbles: true }));
                 };
 
                 const timer = setInterval(() => {
                     try {
                         const url = window.location.href;
                         const bodyText = document.body ? document.body.innerText : "";
-                        const shortText = bodyText.replace(/\s+/g, ' ').trim().slice(0, 120);
+                        const shortText = bodyText.replace(/\s+/g, ' ').trim().slice(0, 140);
                         SyncBridge.updateHint(shortText);
 
                         if (stepState === 0 && (localStorage.length > 0 || sessionStorage.length > 0)) {
@@ -305,20 +249,65 @@ class WeSyncService : Service() {
 
                             if (textInputs.length > 0 && pwdInput && stepState === 0) {
                                 stepState = 1;
-                                SyncBridge.updateStage("إدخال الرقم بالكيبورد الأصلي");
-                                realClick(textInputs[0]);
-                                textInputs[0].focus();
-                                textInputs[0].value = "";
-                                SyncBridge.typePhoneNative(phone);
+                                SyncBridge.updateStage("كتابة الرقم");
+                                insertRealText(textInputs[0], phone);
+
+                                const fillPasswordAndSubmit = () => {
+                                    SyncBridge.updateStage("كتابة كلمة المرور");
+                                    insertRealText(pwdInput, pwd);
+                                    setTimeout(() => {
+                                        const btn = Array.from(document.querySelectorAll("button"))
+                                            .find(b => /Sign In|Login|تسجيل الدخول|دخول/i.test((b.innerText || "").trim()));
+                                        if (btn) {
+                                            SyncBridge.updateStage("الضغط على Sign In (" + (btn.disabled ? "معطل" : "مفعل") + ")");
+                                            realClick(btn);
+                                            stepState = 2;
+                                        }
+                                    }, 700);
+                                };
+
+                                setTimeout(() => {
+                                    const selectBox = document.querySelector(".ant-select-selector");
+                                    const currentSelectText = selectBox ? (selectBox.innerText || "").trim() : "";
+
+                                    if (/Select Type/i.test(currentSelectText)) {
+                                        SyncBridge.updateStage("فتح قائمة Service Type");
+                                        realClick(selectBox);
+
+                                        let tries = 0;
+                                        const waitOptions = setInterval(() => {
+                                            tries++;
+                                            const targetLabel = isMobile ? /^(Mobile|موبايل)$/i : /^(Internet|إنترنت منزلي)$/i;
+                                            const opt = Array.from(document.querySelectorAll(".ant-select-item-option, .ant-select-item, li, div[role='option'], span"))
+                                                .find(e => targetLabel.test((e.innerText || "").trim()));
+
+                                            if (opt) {
+                                                clearInterval(waitOptions);
+                                                realClick(opt);
+                                                SyncBridge.updateStage("تم اختيار " + opt.innerText.trim());
+                                                setTimeout(fillPasswordAndSubmit, 600);
+                                            } else if (tries >= 8) {
+                                                clearInterval(waitOptions);
+                                                SyncBridge.updateStage("قائمة النوع ظهرت: No Data");
+                                                fillPasswordAndSubmit();
+                                            }
+                                        }, 500);
+                                    } else {
+                                        SyncBridge.updateStage("النوع محدد: " + currentSelectText);
+                                        fillPasswordAndSubmit();
+                                    }
+                                }, 1800);
                             }
                             return;
                         }
 
+                        // داخل الحساب بعد الدخول بنجاح
                         const closeBtn = document.querySelector(".ant-modal-close, .ant-modal-close-x, button[aria-label='Close']");
                         if (closeBtn) realClick(closeBtn);
 
-                        const gbMatch = bodyText.match(/(?:الإنترنت المنزلي|Home Internet)[\s\S]{0,160}?([\d,]+(?:\.\d+)?)\s*(?:متبقية|Remaining)/i) ||
-                                        bodyText.match(/([\d,]+(?:\.\d+)?)\s*(?:متبقية|Remaining)[\s\S]{0,120}?(?:الإنترنت المنزلي|Home Internet)/i) ||
+                        // البحث عن الجيجات المتبقية (سواء للإنترنت المنزلي أو باقة الموبايل)
+                        const gbMatch = bodyText.match(/(?:الإنترنت المنزلي|Home Internet|Internet|الإنترنت)[\s\S]{0,180}?([\d,]+(?:\.\d+)?)\s*(?:GB)?\s*(?:متبقية|Remaining)/i) ||
+                                        bodyText.match(/([\d,]+(?:\.\d+)?)\s*(?:GB)?\s*(?:متبقية|Remaining)[\s\S]{0,140}?(?:الإنترنت المنزلي|Home Internet|Internet|الإنترنت)/i) ||
                                         bodyText.match(/([\d,]+(?:\.\d+)?)\s*GB\s*(?:متبقية|Remaining)/i);
 
                         if (gbMatch) {
@@ -335,13 +324,14 @@ class WeSyncService : Service() {
                             return;
                         }
 
-                        if (familyClicked < 3) {
-                            const fam = Array.from(document.querySelectorAll("*"))
-                                .find(e => /^(Family Group|مجموعة العائلة|باقة العائلة)$/i.test((e.innerText || "").trim()));
-                            if (fam) {
-                                realClick(fam);
-                                familyClicked++;
-                                SyncBridge.updateStage("فتح باقة العائلة");
+                        // إذا لم تظهر الجيجات بعد في الصفحة الرئيسية للموبايل أو الأرضي، اضغط More Details أو Family Group
+                        if (navClicks < 4) {
+                            const moreBtn = Array.from(document.querySelectorAll("button, a, span, div"))
+                                .find(e => /^(More Details|المزيد من التفاصيل|التفاصيل|Usage|الاستهلاك|Family Group|مجموعة العائلة)$/i.test((e.innerText || "").trim()));
+                            if (moreBtn) {
+                                realClick(moreBtn);
+                                navClicks++;
+                                SyncBridge.updateStage("فتح " + moreBtn.innerText.trim());
                             }
                         }
                     } catch (err) {}
@@ -376,20 +366,6 @@ class WeSyncService : Service() {
         @JavascriptInterface
         fun updateHint(hint: String) {
             lastScreenHint = hint
-        }
-
-        @JavascriptInterface
-        fun typePhoneNative(phone: String) {
-            typeNativeText(phone) {
-                hiddenWebView?.evaluateJavascript("window.__afterPhoneTyped && window.__afterPhoneTyped();", null)
-            }
-        }
-
-        @JavascriptInterface
-        fun typePasswordNative(pwd: String) {
-            typeNativeText(pwd) {
-                hiddenWebView?.evaluateJavascript("window.__afterPwdTyped && window.__afterPwdTyped();", null)
-            }
         }
 
         @JavascriptInterface
