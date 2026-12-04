@@ -44,10 +44,9 @@ class WeSyncService : Service() {
 
     data class WeAccount(val phone: String, val password: String)
 
-    // تجربة على نفس الخطين للتأكد من سحب الرصيد وتاريخ التجديد الصحيحين
+    // تجربة على خط أرضي واحد للتأكد من قراءة الجيجات وتاريخ الانتهاء بدقة
     private val allAccounts = listOf(
-        WeAccount("0402087368", "01007207529wo"),
-        WeAccount("01555320760", "01007207529wo")
+        WeAccount("0402087368", "01007207529wo")
     )
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -192,26 +191,43 @@ class WeSyncService : Service() {
                 let navClicks = 0;
                 let finished = false;
                 let loggedIn = false;
+                let loginTimestamp = 0;
 
-                // قراءة بيانات الاستهلاك من الـ API فقط بعد نجاح تسجيل الدخول
+                // اعتراض استجابات الشبكة الحقيقية فقط بعد الدخول الفعلي للحساب
                 const inspectApiPayload = (urlStr, text) => {
-                    if (finished || !loggedIn || !text || text.length < 30) return;
-                    if (!/usage|balance|quota|offer|subscription|summary/i.test(urlStr)) return;
+                    if (finished || !loggedIn || !text || text.length < 40) return;
+                    if (Date.now() - loginTimestamp < 1500) return;
+                    if (!/offer|usage|balance|quota|subscriber|freeunit|detail/i.test(urlStr)) return;
+                    if (/config|setting|static|dictionary|lookup|menu|banner/i.test(urlStr)) return;
+
                     try {
                         const data = JSON.parse(text);
-                        const jsonStr = JSON.stringify(data);
-                        // البحث عن الجيجات المتبقية وتاريخ التجديد في رد السيرفر الحقيقي
-                        const remMatch = jsonStr.match(/"(?:remaining|freeAmount|remainingAmount|remainingQuota|remainingValue)"\s*:\s*"?([\d.]+)"?/i);
-                        if (remMatch) {
-                            let val = parseFloat(remMatch[1]);
-                            // تحويل من ميجابايت إلى جيجابايت لو الرقم كبير (مثلاً 250000 MB = 250 GB)
-                            if (val > 2500) val = val / 1024.0;
-                            val = Math.round(val * 100) / 100;
-                            const expMatch = jsonStr.match(/"(?:renewalDate|expiryDate|endDate|nextRenewalDate)"\s*:\s*"([^"]+)"/i);
-                            const exp = expMatch ? expMatch[1] : "";
-                            if (val >= 0 && val <= 2000) {
+                        // البحث داخل مصفوفات الباقات (مثل detailedLineUsageList أو freeUnitList)
+                        const list = data?.body?.detailedLineUsageList ||
+                                     data?.body?.freeUnitList ||
+                                     data?.body?.offers ||
+                                     data?.detailedLineUsageList ||
+                                     data?.freeUnitList;
+
+                        if (Array.isArray(list) && list.length > 0) {
+                            let totalRem = 0;
+                            let bestExp = "";
+                            for (const item of list) {
+                                const remRaw = parseFloat(item.freeAmount ?? item.remainingAmount ?? item.remaining ?? item.remainingQuota ?? -1);
+                                const unit = String(item.measureUnit || item.unit || "").toUpperCase();
+                                if (!isNaN(remRaw) && remRaw >= 0) {
+                                    let gbVal = remRaw;
+                                    if (unit.includes("MB") || gbVal > 3000) gbVal = gbVal / 1024.0;
+                                    else if (unit.includes("KB")) gbVal = gbVal / (1024.0 * 1024.0);
+                                    totalRem += gbVal;
+                                }
+                                const expCandidate = item.renewalDate || item.expiryDate || item.endDate || item.nextRenewalDate || "";
+                                if (expCandidate && !bestExp) bestExp = String(expCandidate);
+                            }
+                            totalRem = Math.round(totalRem * 100) / 100;
+                            if (totalRem >= 0 && totalRem <= 5000) {
                                 finished = true;
-                                SyncBridge.onAccountSuccess(phone, val, exp);
+                                SyncBridge.onAccountSuccess(phone, totalRem, bestExp);
                             }
                         }
                     } catch (e) {}
@@ -327,33 +343,53 @@ class WeSyncService : Service() {
                             return;
                         }
 
-                        // تم تسجيل الدخول بنجاح ودخلنا صفحة الحساب!
-                        loggedIn = true;
+                        // التأكد من الدخول الفعلي للحساب وظهور بيانات المستخدم
+                        if (!loggedIn) {
+                            loggedIn = true;
+                            loginTimestamp = Date.now();
+                        }
                         SyncBridge.updateStage("قراءة رصيد الباقة وتاريخ التجديد...");
 
                         const closeBtn = document.querySelector(".ant-modal-close, .ant-modal-close-x, button[aria-label='Close']");
                         if (closeBtn) realClick(closeBtn);
 
-                        // قراءة الجيجات المتبقية من النص الظاهر في صفحة الحساب
-                        const gbMatch = bodyText.match(/(?:الإنترنت المنزلي|Home Internet|Internet|الإنترنت)[\s\S]{0,180}?([\d,]+(?:\.\d+)?)\s*(?:GB)?\s*(?:متبقية|Remaining)/i) ||
-                                        bodyText.match(/([\d,]+(?:\.\d+)?)\s*(?:GB)?\s*(?:متبقية|Remaining)[\s\S]{0,140}?(?:الإنترنت المنزلي|Home Internet|Internet|الإنترنت)/i) ||
-                                        bodyText.match(/([\d,]+(?:\.\d+)?)\s*GB\s*(?:متبقية|Remaining)/i);
-
-                        if (gbMatch && !finished) {
-                            let gb = parseFloat(gbMatch[1].replace(/,/g, ""));
-                            if (gb > 2500) gb = gb / 1024.0;
-                            gb = Math.round(gb * 100) / 100;
-
-                            if (gb >= 0 && gb <= 2000) {
-                                finished = true;
-                                let expDate = "";
-                                const renMatch = bodyText.match(/(?:تاريخ التجديد|Renewal Date|Renew on|موعد التجديد)[^\dA-Za-z]{0,25}(\d{1,4}[-/]\d{1,2}[-/]\d{1,4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})/i);
-                                if (renMatch) expDate = renMatch[1];
-
-                                clearInterval(timer);
-                                SyncBridge.onAccountSuccess(phone, gb, expDate);
-                                return;
+                        // 1) قراءة نمط "1875.7 / 2000 GB" أو "GB 2000 / 1875.7"
+                        let totalGb = 0;
+                        let foundAny = false;
+                        const slashMatches = [...bodyText.matchAll(/([\d,]+(?:\.\d+)?)\s*\/\s*([\d,]+(?:\.\d+)?)\s*GB/gi)];
+                        for (const m of slashMatches) {
+                            const n1 = parseFloat(m[1].replace(/,/g, ""));
+                            const n2 = parseFloat(m[2].replace(/,/g, ""));
+                            const rem = Math.min(n1, n2);
+                            if (!isNaN(rem) && rem >= 0 && rem <= 5000) {
+                                totalGb += rem;
+                                foundAny = true;
                             }
+                        }
+
+                        // 2) قراءة نمط "XXX GB متبقية / Remaining"
+                        if (!foundAny) {
+                            const remMatches = [...bodyText.matchAll(/([\d,]+(?:\.\d+)?)\s*GB\s*(?:متبقية|Remaining)/gi)];
+                            for (const m of remMatches) {
+                                const rem = parseFloat(m[1].replace(/,/g, ""));
+                                if (!isNaN(rem) && rem >= 0 && rem <= 5000) {
+                                    totalGb += rem;
+                                    foundAny = true;
+                                }
+                            }
+                        }
+
+                        if (foundAny && !finished) {
+                            finished = true;
+                            totalGb = Math.round(totalGb * 100) / 100;
+
+                            let expDate = "";
+                            const renMatch = bodyText.match(/(?:تاريخ التجديد|تاريخ الانتهاء|Renewal Date|Expiry Date|Renew on|موعد التجديد)[^\dA-Za-z]{0,25}(\d{1,4}[-/]\d{1,2}[-/]\d{1,4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})/i);
+                            if (renMatch) expDate = renMatch[1];
+
+                            clearInterval(timer);
+                            SyncBridge.onAccountSuccess(phone, totalGb, expDate);
+                            return;
                         }
 
                         if (navClicks < 4) {
