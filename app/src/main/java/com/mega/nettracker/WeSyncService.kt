@@ -238,52 +238,66 @@ class WeSyncService : Service() {
 
                             if (textInputs.length > 0 && pwdInput && stepState === 0) {
                                 stepState = 1;
-                                SyncBridge.updateStage("كتابة الرقم");
+                                SyncBridge.updateStage("كتابة الرقم وتفعيل الحقل");
                                 insertRealText(textInputs[0], phone);
+
+                                // الخروج من خانة الرقم (blur) لإجبار موقع WE على طلب أنواع الخدمة من السيرفر فوراً
+                                setTimeout(() => {
+                                    textInputs[0].dispatchEvent(new FocusEvent('blur', { bubbles: true }));
+                                    textInputs[0].blur();
+                                    const titleEl = document.querySelector("h1, h2, h3, .ant-form");
+                                    if (titleEl) realClick(titleEl);
+                                }, 400);
 
                                 const fillPasswordAndSubmit = () => {
                                     SyncBridge.updateStage("كتابة كلمة المرور");
                                     insertRealText(pwdInput, pwd);
                                     setTimeout(() => {
                                         const btn = Array.from(document.querySelectorAll("button"))
-                                            .find(b => /Sign In|Login|تسجيل الدخول|دخول/i.test((b.innerText || "").trim()));
+                                            .find(b => /^(Login|Sign In|تسجيل الدخول|دخول)$/i.test((b.innerText || "").trim()));
                                         if (btn) {
-                                            SyncBridge.updateStage("ضغط Sign In");
+                                            SyncBridge.updateStage("ضغط Login");
                                             realClick(btn);
                                             stepState = 2;
                                         }
                                     }, 700);
                                 };
 
-                                setTimeout(() => {
+                                // محاولات متكررة لفتح قائمة Service Type حتى تظهر الخيارات من السيرفر
+                                let openAttempts = 0;
+                                const trySelectServiceType = () => {
                                     const selectBox = document.querySelector(".ant-select-selector");
                                     const currentSelectText = selectBox ? (selectBox.innerText || "").trim() : "";
 
-                                    if (/Select Type/i.test(currentSelectText)) {
-                                        SyncBridge.updateStage("فتح Service Type");
-                                        realClick(selectBox);
-
-                                        let tries = 0;
-                                        const waitOptions = setInterval(() => {
-                                            tries++;
-                                            const targetLabel = isMobile ? /^(Mobile|موبايل)$/i : /^(Internet|إنترنت منزلي)$/i;
-                                            const opt = Array.from(document.querySelectorAll(".ant-select-item-option, .ant-select-item, li, div[role='option'], span"))
-                                                .find(e => targetLabel.test((e.innerText || "").trim()));
-
-                                            if (opt) {
-                                                clearInterval(waitOptions);
-                                                realClick(opt);
-                                                SyncBridge.updateStage("اختيار " + opt.innerText.trim());
-                                                setTimeout(fillPasswordAndSubmit, 600);
-                                            } else if (tries >= 8) {
-                                                clearInterval(waitOptions);
-                                                fillPasswordAndSubmit();
-                                            }
-                                        }, 500);
-                                    } else {
+                                    if (!selectBox || !/Select Type/i.test(currentSelectText)) {
                                         fillPasswordAndSubmit();
+                                        return;
                                     }
-                                }, 1800);
+
+                                    openAttempts++;
+                                    SyncBridge.updateStage("محاولة " + openAttempts + " لفتح Service Type");
+                                    realClick(selectBox);
+
+                                    setTimeout(() => {
+                                        const targetLabel = isMobile ? /^(Mobile|موبايل)$/i : /^(Internet|إنترنت منزلي)$/i;
+                                        const opt = Array.from(document.querySelectorAll(".ant-select-item-option, .ant-select-item, li, div[role='option'], span"))
+                                            .find(e => targetLabel.test((e.innerText || "").trim()));
+
+                                        if (opt) {
+                                            realClick(opt);
+                                            SyncBridge.updateStage("اختيار " + opt.innerText.trim());
+                                            setTimeout(fillPasswordAndSubmit, 600);
+                                        } else if (openAttempts < 6) {
+                                            // إغلاق القائمة الفارغة ثم إعادة المحاولة بعد 1.5 ثانية
+                                            realClick(selectBox);
+                                            setTimeout(trySelectServiceType, 1500);
+                                        } else {
+                                            fillPasswordAndSubmit();
+                                        }
+                                    }, 900);
+                                };
+
+                                setTimeout(trySelectServiceType, 1600);
                             }
                             return;
                         }
