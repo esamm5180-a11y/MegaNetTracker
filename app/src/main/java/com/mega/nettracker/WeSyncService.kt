@@ -44,9 +44,9 @@ class WeSyncService : Service() {
 
     data class WeAccount(val phone: String, val password: String)
 
-    // تجربة على نفس الخط للتأكد من قراءة 1871 من الدائرة مباشرة
-    private val allAccounts = listOf(
-        WeAccount("0402085503", "01007207529wo")
+    // التركيز على خط 0402085513
+    private val defaultAccounts = listOf(
+        WeAccount("0402085513", "01007207529wo")
     )
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -56,25 +56,20 @@ class WeSyncService : Service() {
         updatedResults = JSONArray()
         failedResults = JSONArray()
 
-        startForeground(1, buildProgressNotification("جاري تجهيز المزامنة...", 0, allAccounts.size))
+        startForeground(1, buildProgressNotification("جاري تجهيز المزامنة...", 0, 1))
 
         thread {
             fetchFirebaseLines()
             accountsToRun.clear()
 
-            if (onlyFailed) {
-                val prefs = getSharedPreferences("WE_SYNC_PREFS", Context.MODE_PRIVATE)
-                val lastJson = JSONObject(prefs.getString("LAST_REPORT_JSON", "{\"failed\":[]}") ?: "{\"failed\":[]}")
-                val prevFailed = lastJson.optJSONArray("failed") ?: JSONArray()
-                val failedPhones = mutableSetOf<String>()
-                for (i in 0 until prevFailed.length()) {
-                    failedPhones.add(prevFailed.getJSONObject(i).optString("phone"))
-                }
-                accountsToRun.addAll(allAccounts.filter { failedPhones.contains(it.phone) })
-            }
-
-            if (accountsToRun.isEmpty()) {
-                accountsToRun.addAll(allAccounts)
+            // البحث عن باسورد 0402085513 في Firebase إن وجد، وإلا استخدام الافتراضي
+            for (acc in defaultAccounts) {
+                val match = findLineMatch(acc.phone)
+                val fbPass = match?.second?.optString("password")
+                    ?.takeIf { it.isNotBlank() }
+                    ?: match?.second?.optString("pass")?.takeIf { it.isNotBlank() }
+                    ?: acc.password
+                accountsToRun.add(WeAccount(acc.phone, fbPass))
             }
 
             handler.post {
@@ -128,12 +123,16 @@ class WeSyncService : Service() {
         }
     }
 
-    private fun findLineMatch(phone: String): Pair<String, JSONObject>? {
-        val clean = phone.trimStart('0')
+    private fun findLineMatch(phone: String, managedPhone: String = ""): Pair<String, JSONObject>? {
+        val candidates = listOf(phone, managedPhone)
+            .filter { it.isNotBlank() }
+            .flatMap { listOf(it, it.trimStart('0')) }
+            .distinct()
+
         for (i in 0 until firebaseItems.length()) {
             val item = firebaseItems.optJSONObject(i) ?: continue
             val str = item.toString()
-            if (str.contains(phone) || str.contains(clean)) {
+            if (candidates.any { str.contains(it) }) {
                 val key = if (isFirebaseArray) i.toString() else firebaseObjectKeys[i]
                 return Pair(key, item)
             }
@@ -191,9 +190,9 @@ class WeSyncService : Service() {
                 let finished = false;
                 let capturedRem = -1;
                 let capturedExp = "";
+                let managedNum = "";
                 let clickedDetails = false;
 
-                // التقاط تاريخ الانتهاء من رد الـ API عند فتح Usage Details
                 const inspectApiPayload = (urlStr, text) => {
                     if (finished || !text || text.length < 30) return;
                     if (!/offer|usage|balance|quota|subscriber|freeunit|detail/i.test(urlStr)) return;
@@ -251,7 +250,6 @@ class WeSyncService : Service() {
                         const shortText = bodyText.replace(/\s+/g, ' ').trim().slice(0, 140);
                         SyncBridge.updateHint(shortText);
 
-                        // تسجيل الخروج تلقائياً لو كان هناك حساب سابق مفتوح عند بدء الفحص
                         if (stepState === 0 && !url.includes("/login") && (bodyText.includes("Sign Out") || bodyText.includes("تسجيل الخروج"))) {
                             const outBtn = Array.from(document.querySelectorAll("a, button, span, div"))
                                 .find(e => /^(Sign Out|Logout|تسجيل الخروج)$/i.test((e.innerText || "").trim()));
@@ -314,11 +312,14 @@ class WeSyncService : Service() {
                             return;
                         }
 
-                        // داخل الحساب: إغلاق أي نافذة منبثقة
                         const closeBtn = document.querySelector(".ant-modal-close, .ant-modal-close-x, button[aria-label='Close']");
                         if (closeBtn) realClick(closeBtn);
 
-                        // 1) قراءة الرقم من دائرة Usage Overview مباشرة مثل: "1,871 Remaining" أو "1871.7 GB Remaining"
+                        if (!managedNum) {
+                            const mNum = bodyText.match(/currently managing:\s*(0\d{8,10})/i) || bodyText.match(/Service number:\s*(0\d{8,10})/i);
+                            if (mNum) managedNum = mNum[1];
+                        }
+
                         if (capturedRem < 0) {
                             const remMatch = bodyText.match(/(?:Home Internet|الإنترنت المنزلي|Mobile|الموبايل)?[\s\S]{0,60}?([\d,]+(?:\.\d+)?)\s*(?:GB)?\s*(?:Remaining|متبقية)/i);
                             if (remMatch) {
@@ -330,13 +331,11 @@ class WeSyncService : Service() {
                             }
                         }
 
-                        // 2) البحث عن تاريخ التجديد/الانتهاء في النص الظاهر
                         if (!capturedExp) {
                             const renMatch = bodyText.match(/(?:تاريخ التجديد|تاريخ الانتهاء|Renewal Date|Expiry Date|Renew on|Expires on|End Date)[^\dA-Za-z]{0,25}(\d{1,4}[-/]\d{1,2}[-/]\d{1,4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})/i);
                             if (renMatch) capturedExp = renMatch[1];
                         }
 
-                        // 3) إذا تم التقاط الرصيد، نضغط Usage Details مرة واحدة لجلب تاريخ الانتهاء ثم نحفظ فوراً
                         if (capturedRem >= 0) {
                             if (!clickedDetails) {
                                 clickedDetails = true;
@@ -352,7 +351,7 @@ class WeSyncService : Service() {
                                             const lateRen = lateBody.match(/(?:تاريخ التجديد|تاريخ الانتهاء|Renewal Date|Expiry Date|Renew on|Expires on|End Date)[^\dA-Za-z]{0,25}(\d{1,4}[-/]\d{1,2}[-/]\d{1,4}|\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})/i);
                                             if (lateRen && !capturedExp) capturedExp = lateRen[1];
                                             clearInterval(timer);
-                                            SyncBridge.onAccountSuccess(phone, capturedRem, capturedExp);
+                                            SyncBridge.onAccountSuccess(phone, managedNum, capturedRem, capturedExp);
                                         }
                                     }, 3000);
                                     return;
@@ -362,7 +361,7 @@ class WeSyncService : Service() {
                             if (!finished) {
                                 finished = true;
                                 clearInterval(timer);
-                                SyncBridge.onAccountSuccess(phone, capturedRem, capturedExp);
+                                SyncBridge.onAccountSuccess(phone, managedNum, capturedRem, capturedExp);
                                 return;
                             }
                         }
@@ -403,21 +402,23 @@ class WeSyncService : Service() {
         }
 
         @JavascriptInterface
-        fun onAccountSuccess(phone: String, balance: Double, rawExpDate: String) {
+        fun onAccountSuccess(phone: String, managedPhone: String, balance: Double, rawExpDate: String) {
             handler.post {
                 accountTimeoutRunnable?.let { handler.removeCallbacks(it) }
                 thread {
-                    val match = findLineMatch(phone)
+                    val match = findLineMatch(phone, managedPhone)
                     val lineTitle = match?.second?.optString("name")?.takeIf { it.isNotEmpty() } ?: phone
                     val formattedExp = normalizeDate(rawExpDate)
 
+                    var dbStatus = "غير مطابق في القاعدة"
                     if (match != null) {
-                        patchFirebaseLine(match.first, match.second, balance, formattedExp)
+                        val ok = patchFirebaseLine(match.first, match.second, balance, formattedExp)
+                        dbStatus = if (ok) "تم التحديث في Firebase ✅" else "فشل الحفظ في Firebase ⚠️"
                     }
 
                     val item = JSONObject().apply {
-                        put("name", lineTitle)
-                        put("phone", phone)
+                        put("name", "$lineTitle ($dbStatus)")
+                        put("phone", if (managedPhone.isNotEmpty()) managedPhone else phone)
                         put("balance", balance)
                         put("expiry", if (formattedExp.isNotEmpty()) formattedExp else "غير متاح")
                     }
@@ -456,8 +457,8 @@ class WeSyncService : Service() {
         return ""
     }
 
-    private fun patchFirebaseLine(key: String, lineObj: JSONObject, newBalance: Double, expDate: String) {
-        try {
+    private fun patchFirebaseLine(key: String, lineObj: JSONObject, newBalance: Double, expDate: String): Boolean {
+        return try {
             val oldBal = lineObj.optDouble("baseBalance", -1.0)
             var daily = lineObj.optDouble("dailyManual", 45.0)
             if (daily > 150.0 || daily <= 0.0) daily = 45.0
@@ -489,8 +490,10 @@ class WeSyncService : Service() {
             conn.setRequestProperty("Content-Type", "application/json")
             conn.doOutput = true
             conn.outputStream.write(patch.toString().toByteArray(Charsets.UTF_8))
-            conn.responseCode
+            val code = conn.responseCode
+            code in 200..299
         } catch (_: Exception) {
+            false
         }
     }
 
