@@ -56,7 +56,6 @@ class WeSyncService : Service() {
         failedResults = JSONArray()
         isFinishing = false
 
-        // جدولة التشغيل القادم بعد 3 ساعات أوتوماتيك
         scheduleNext3HoursSync()
 
         startForeground(1, buildProgressNotification("جاري الاتصال بـ وصلة تك...", 0, 100))
@@ -185,13 +184,11 @@ class WeSyncService : Service() {
                 let done = false;
 
                 const parseExpiryFromRow = (rowText) => {
-                    // 1) لو مكتوب تاريخ مباشر مثل 2026-12-30 أو 30/12/2026
                     const dateMatch = rowText.match(/(\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4})/);
                     if (dateMatch) {
                         return { type: 'date', value: dateMatch[1] };
                     }
-                    // 2) لو مكتوب عدد الأيام المتبقية مثل "24 يوم" أو "1 يوم"
-                    const daysMatch = rowText.match(/(\d{1,3})\s*(?:يوم|أيام|days?)/i);
+                    const daysMatch = rowText.match(/(?:متبقي\s*)?(\d{1,3})\s*(?:يوم|أيام|days?)/i);
                     if (daysMatch) {
                         return { type: 'days', value: daysMatch[1] };
                     }
@@ -204,30 +201,27 @@ class WeSyncService : Service() {
 
                     try {
                         const url = window.location.href;
-                        const bodyText = (document.body ? document.body.innerText : "") || "";
+                        const hasPassword = !!document.querySelector("input[type='password']");
 
-                        // لو واقف على صفحة تسجيل الدخول، ننبّه المستخدم يسجل دخول مرة واحدة
-                        if (url.includes("/login") || document.querySelector("input[type='password']")) {
+                        if (url.includes("/login") || hasPassword) {
                             WaslaaBridge.updateStage("⚠️ سجل دخولك في وصلة تك مرة واحدة ليتم الحفظ");
                             return;
                         }
 
-                        // لو فتح الداشبورد بدل صفحة كل الخطوط، ننقله لصفحة الخطوط
-                        if (url.includes("/dashboard") && !url.includes("/lines")) {
-                            WaslaaBridge.updateStage("الانتقال إلى صفحة كل الخطوط...");
+                        if (!url.includes("/lines") && url.includes("/dashboard")) {
+                            WaslaaBridge.updateStage("الانتقال إلى صفحة الخطوط...");
                             window.location.href = "https://www.waslaa.tech/app/lines";
                             return;
                         }
 
-                        // قراءة صفوف الجدول
                         const rows = Array.from(document.querySelectorAll("table tbody tr"));
                         const extracted = [];
 
                         for (const tr of rows) {
                             const rowText = (tr.innerText || "").replace(/\s+/g, " ").trim();
-                            // استخراج رقم الخط (أرضي 040... أو موبايل 01...)
                             const phoneMatch = rowText.match(/\b(0\d{8,10})\b/);
-                            // استخراج الجيجات المتبقية (مثل 2640.2 GB أو 185.4 GB)
+
+                            // نبحث عن رقم الجيجات المتبقية (مثل 1250.53 GB)
                             const gbMatch = rowText.match(/([\d,]+(?:\.\d+)?)\s*GB/i);
 
                             if (phoneMatch && gbMatch) {
@@ -249,12 +243,13 @@ class WeSyncService : Service() {
                         if (extracted.length > 0) {
                             done = true;
                             clearInterval(timer);
-                            CookieManager?.flush?.();
                             WaslaaBridge.onLinesExtracted(JSON.stringify(extracted));
                         } else {
-                            WaslaaBridge.updateStage("جاري قراءة جدول الخطوط (" + attempts + ")...");
+                            WaslaaBridge.updateStage("جاري قراءة بيانات الخطوط (" + attempts + ")...");
                         }
-                    } catch (e) {}
+                    } catch (e) {
+                        WaslaaBridge.updateStage("تنبيه أثناء القراءة: " + (e.message || ""));
+                    }
                 }, 1500);
             })();
         """.trimIndent()
@@ -281,7 +276,6 @@ class WeSyncService : Service() {
                 finishSyncAndNotify()
             }
         }
-        // مهلة دقيقتين (عشان لو احتجت تسجل دخول أول مرة براحتك)
         handler.postDelayed(timeoutRunnable!!, 120000)
 
         hiddenWebView?.loadUrl("https://www.waslaa.tech/app/lines")
@@ -387,7 +381,6 @@ class WeSyncService : Service() {
         val safeCurrentDaily = if (currentDaily in 1.0..250.0) currentDaily else 45.0
         if (oldBalance == null || oldBalance <= 0.0 || oldBalance > 5000.0) return safeCurrentDaily
         val consumedGb = oldBalance - newBalance
-        // لو تم تجديد الباقة والرصيد زاد، نحتفظ بالمعدل اليومي الحالي
         if (consumedGb <= 0.5) return safeCurrentDaily
 
         val refTs = when {
@@ -397,7 +390,6 @@ class WeSyncService : Service() {
         } ?: return safeCurrentDaily
 
         val elapsedMs = nowMs - refTs
-        // نحسب السحب الفعلي لو عدى على الأقل ساعتين ونص (مناسب لدورة الـ 3 ساعات)
         if (elapsedMs < (2.5 * 3600 * 1000L).toLong()) return safeCurrentDaily
 
         val elapsedDays = elapsedMs / (1000.0 * 3600.0 * 24.0)
