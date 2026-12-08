@@ -161,7 +161,7 @@ class WeSyncService : Service() {
             settings.loadWithOverviewMode = true
             settings.useWideViewPort = true
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-            settings.userAgentString = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
+            settings.userAgentString = "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36"
             webChromeClient = WebChromeClient()
             addJavascriptInterface(WaslaaJsBridge(), "WaslaaBridge")
         }
@@ -177,84 +177,112 @@ class WeSyncService : Service() {
 
         val scraperJs = """
             (function() {
-                if (window.__waslaaScraperRunning) return;
-                window.__waslaaScraperRunning = true;
-
                 let attempts = 0;
-                let done = false;
 
-                const parseExpiry = (rowText) => {
-                    // أولاً: موعد التجديد المباشر مثل 2026-12-26 أو 2027-01-05
-                    const isoDate = rowText.match(/\b(20\d{2}[-/]\d{1,2}[-/]\d{1,2})\b/);
-                    if (isoDate) {
-                        return { type: 'date', value: isoDate[1] };
-                    }
-                    const dmyDate = rowText.match(/\b(\d{1,2}[-/]\d{1,2}[-/]20\d{2})\b/);
-                    if (dmyDate) {
-                        return { type: 'date', value: dmyDate[1] };
-                    }
-                    // ثانياً: الأيام المتبقية مثل "متبقي 18 يوم" أو "18 يوم"
-                    const daysMatch = rowText.match(/(?:متبقي\s*)?(\d{1,3})\s*(?:يوم|أيام|days?)/i);
-                    if (daysMatch) {
-                        return { type: 'days', value: daysMatch[1] };
-                    }
+                const normalizeDigits = (str) => {
+                    return (str || "")
+                        .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+                        .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+                };
+
+                const parseExpiry = (txt) => {
+                    const isoDate = txt.match(/\b(20\d{2}[-/]\d{1,2}[-/]\d{1,2})\b/);
+                    if (isoDate) return { type: 'date', value: isoDate[1] };
+
+                    const dmyDate = txt.match(/\b(\d{1,2}[-/]\d{1,2}[-/]20\d{2})\b/);
+                    if (dmyDate) return { type: 'date', value: dmyDate[1] };
+
+                    const daysMatch = txt.match(/(?:متبقي\s*)?(\d{1,3})\s*(?:يوم|أيام|days?)/i);
+                    if (daysMatch) return { type: 'days', value: daysMatch[1] };
+
                     return { type: 'none', value: '' };
                 };
 
-                const timer = setInterval(() => {
-                    if (done) { clearInterval(timer); return; }
-                    attempts++;
+                const extractFromContainers = () => {
+                    const results = [];
+                    const containers = Array.from(document.querySelectorAll("table tbody tr, [role='row'], .card, .line-card, .row"));
 
-                    try {
-                        const url = window.location.href;
-                        const hasPassword = !!document.querySelector("input[type='password']");
+                    for (const el of containers) {
+                        const raw = normalizeDigits(el.innerText || "").replace(/\s+/g, " ").trim();
+                        if (raw.length < 15) continue;
 
-                        if (url.includes("/login") || hasPassword) {
-                            WaslaaBridge.updateStage("⚠️ سجل دخولك في وصلة تك مرة واحدة ليتم الحفظ");
-                            return;
+                        const phoneMatch = raw.match(/\b(0(?:1[0125]\d{8}|[2-9]\d{6,8}))\b/);
+                        const gbMatch = raw.match(/([\d,]+(?:\.\d+)?)\s*(?:GB|جيجا)/i);
+
+                        if (phoneMatch && gbMatch) {
+                            const phone = phoneMatch[1];
+                            const gb = parseFloat(gbMatch[1].replace(/,/g, ""));
+                            const exp = parseExpiry(raw);
+                            if (!isNaN(gb) && gb >= 0 && !results.some(x => x.phone === phone)) {
+                                results.push({
+                                    phone: phone,
+                                    balance: Math.round(gb * 100) / 100,
+                                    expType: exp.type,
+                                    expValue: exp.value
+                                });
+                            }
                         }
+                    }
+                    return results;
+                };
 
+                const extractFromFullText = () => {
+                    const results = [];
+                    const fullText = normalizeDigits(document.body ? document.body.innerText : "");
+                    const phoneRegex = /\b(0(?:1[0125]\d{8}|[2-9]\d{6,8}))\b/g;
+                    const matches = Array.from(fullText.matchAll(phoneRegex));
+
+                    for (let i = 0; i < matches.length; i++) {
+                        const phone = matches[i][1];
+                        const startIdx = matches[i].index || 0;
+                        const endIdx = (i + 1 < matches.length) ? (matches[i + 1].index || fullText.length) : fullText.length;
+                        const chunk = fullText.slice(startIdx, endIdx).replace(/\s+/g, " ");
+
+                        const gbMatch = chunk.match(/([\d,]+(?:\.\d+)?)\s*(?:GB|جيجا)/i);
+                        if (gbMatch) {
+                            const gb = parseFloat(gbMatch[1].replace(/,/g, ""));
+                            const exp = parseExpiry(chunk);
+                            if (!isNaN(gb) && gb >= 0 && !results.some(x => x.phone === phone)) {
+                                results.push({
+                                    phone: phone,
+                                    balance: Math.round(gb * 100) / 100,
+                                    expType: exp.type,
+                                    expValue: exp.value
+                                });
+                            }
+                        }
+                    }
+                    return results;
+                };
+
+                const runCheck = () => {
+                    attempts++;
+                    try {
+                        const url = window.location.href || "";
                         if (!url.includes("/lines") && url.includes("/dashboard")) {
                             WaslaaBridge.updateStage("الانتقال إلى صفحة الخطوط...");
                             window.location.href = "https://www.waslaa.tech/app/lines";
                             return;
                         }
 
-                        const rows = Array.from(document.querySelectorAll("table tbody tr"));
-                        const extracted = [];
-
-                        for (const tr of rows) {
-                            const rowText = (tr.innerText || "").replace(/\s+/g, " ").trim();
-                            const phoneMatch = rowText.match(/\b(0\d{8,10})\b/);
-                            const gbMatch = rowText.match(/([\d,]+(?:\.\d+)?)\s*GB/i);
-
-                            if (phoneMatch && gbMatch) {
-                                const phone = phoneMatch[1];
-                                const gb = parseFloat(gbMatch[1].replace(/,/g, ""));
-                                const exp = parseExpiry(rowText);
-
-                                if (!isNaN(gb) && !extracted.some(x => x.phone === phone)) {
-                                    extracted.push({
-                                        phone: phone,
-                                        balance: Math.round(gb * 100) / 100,
-                                        expType: exp.type,
-                                        expValue: exp.value
-                                    });
-                                }
-                            }
+                        let found = extractFromContainers();
+                        if (found.length === 0) {
+                            found = extractFromFullText();
                         }
 
-                        if (extracted.length > 0) {
-                            done = true;
-                            clearInterval(timer);
-                            WaslaaBridge.onLinesExtracted(JSON.stringify(extracted));
+                        if (found.length > 0) {
+                            WaslaaBridge.onLinesExtracted(JSON.stringify(found));
                         } else {
-                            WaslaaBridge.updateStage("جاري قراءة صفوف الخطوط (" + attempts + ")...");
+                            WaslaaBridge.updateStage("الصفحة مفتوحة — جاري التقاط بيانات الخطوط (" + attempts + ")...");
                         }
                     } catch (e) {
-                        WaslaaBridge.updateStage("تنبيه أثناء القراءة: " + (e.message || ""));
+                        WaslaaBridge.updateStage("محاولة قراءة (" + attempts + "): " + (e.message || ""));
                     }
-                }, 1500);
+                };
+
+                runCheck();
+                setTimeout(runCheck, 1200);
+                setTimeout(runCheck, 2500);
             })();
         """.trimIndent()
 
@@ -268,11 +296,13 @@ class WeSyncService : Service() {
 
         heartbeatRunnable = object : Runnable {
             override fun run() {
-                hiddenWebView?.evaluateJavascript(scraperJs, null)
-                handler.postDelayed(this, 2500)
+                if (!isFinishing) {
+                    hiddenWebView?.evaluateJavascript(scraperJs, null)
+                    handler.postDelayed(this, 2000)
+                }
             }
         }
-        handler.postDelayed(heartbeatRunnable!!, 2000)
+        handler.postDelayed(heartbeatRunnable!!, 1500)
 
         timeoutRunnable = Runnable {
             if (!isFinishing) {
@@ -280,7 +310,7 @@ class WeSyncService : Service() {
                 finishSyncAndNotify()
             }
         }
-        handler.postDelayed(timeoutRunnable!!, 120000)
+        handler.postDelayed(timeoutRunnable!!, 90000)
 
         hiddenWebView?.loadUrl("https://www.waslaa.tech/app/lines")
     }
