@@ -161,7 +161,7 @@ class WeSyncService : Service() {
             settings.loadWithOverviewMode = true
             settings.useWideViewPort = true
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_ALWAYS_ALLOW
-            settings.userAgentString = "Mozilla/5.0 (Linux; Android 13; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Mobile Safari/537.36"
+            settings.userAgentString = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
             webChromeClient = WebChromeClient()
             addJavascriptInterface(WaslaaJsBridge(), "WaslaaBridge")
         }
@@ -177,15 +177,13 @@ class WeSyncService : Service() {
 
         val scraperJs = """
             (function() {
-                let attempts = 0;
-
                 const normalizeDigits = (str) => {
                     return (str || "")
                         .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
                         .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
                 };
 
-                const parseExpiry = (txt) => {
+                const parseExpiryFromText = (txt) => {
                     const isoDate = txt.match(/\b(20\d{2}[-/]\d{1,2}[-/]\d{1,2})\b/);
                     if (isoDate) return { type: 'date', value: isoDate[1] };
 
@@ -198,91 +196,101 @@ class WeSyncService : Service() {
                     return { type: 'none', value: '' };
                 };
 
-                const extractFromContainers = () => {
+                const extractRows = () => {
+                    const rows = Array.from(document.querySelectorAll("table tbody tr"));
                     const results = [];
-                    const containers = Array.from(document.querySelectorAll("table tbody tr, [role='row'], .card, .line-card, .row"));
 
-                    for (const el of containers) {
-                        const raw = normalizeDigits(el.innerText || "").replace(/\s+/g, " ").trim();
-                        if (raw.length < 15) continue;
+                    for (const tr of rows) {
+                        const cells = Array.from(tr.querySelectorAll("td"));
+                        const rowText = normalizeDigits(tr.innerText || "").replace(/\s+/g, " ").trim();
+                        if (rowText.length < 10) continue;
 
-                        const phoneMatch = raw.match(/\b(0(?:1[0125]\d{8}|[2-9]\d{6,8}))\b/);
-                        const gbMatch = raw.match(/([\d,]+(?:\.\d+)?)\s*(?:GB|جيجا)/i);
+                        // 1) استخراج رقم الخدمة (040... أو 01...)
+                        const phoneMatch = rowText.match(/\b(0(?:1[0125]\d{8}|[2-9]\d{6,8}))\b/);
+                        if (!phoneMatch) continue;
+                        const phone = phoneMatch[1];
 
-                        if (phoneMatch && gbMatch) {
-                            const phone = phoneMatch[1];
-                            const gb = parseFloat(gbMatch[1].replace(/,/g, ""));
-                            const exp = parseExpiry(raw);
-                            if (!isNaN(gb) && gb >= 0 && !results.some(x => x.phone === phone)) {
-                                results.push({
-                                    phone: phone,
-                                    balance: Math.round(gb * 100) / 100,
-                                    expType: exp.type,
-                                    expValue: exp.value
-                                });
+                        // 2) البحث عن الخلية المدمجة الخاصة بـ (الجيجات المتبقية + الأيام المتبقية)
+                        // مثال نص الخلية: "945.14 GB باقة أساسية خلصت · متبقي 21 يوم"
+                        let remainingGb = NaN;
+                        let exp = { type: 'none', value: '' };
+
+                        for (const td of cells) {
+                            const cellTxt = normalizeDigits(td.innerText || "").replace(/\s+/g, " ").trim();
+                            if ((cellTxt.includes("متبقي") || cellTxt.includes("يوم") || cellTxt.includes("باقة")) && /GB/i.test(cellTxt)) {
+                                const gMatch = cellTxt.match(/([\d,]+(?:\.\d+)?)\s*GB/i);
+                                if (gMatch) {
+                                    remainingGb = parseFloat(gMatch[1].replace(/,/g, ""));
+                                }
+                                const parsedDays = parseExpiryFromText(cellTxt);
+                                if (parsedDays.type !== 'none') {
+                                    exp = parsedDays;
+                                }
+                                break;
                             }
                         }
+
+                        // 3) في حالة عدم تطابق الخلية المدمجة، ناخد آخر عمود GB (في ترتيب الجدول من اليمين لليسار: إجمالي ثم مستخدمة ثم متبقية)
+                        if (isNaN(remainingGb)) {
+                            const gbCells = cells
+                                .map(td => normalizeDigits(td.innerText || "").trim())
+                                .filter(t => /^[\d,]+(?:\.\d+)?\s*GB/i.test(t));
+                            if (gbCells.length >= 3) {
+                                const m = gbCells[2].match(/([\d,]+(?:\.\d+)?)/);
+                                if (m) remainingGb = parseFloat(m[1].replace(/,/g, ""));
+                            } else if (gbCells.length > 0) {
+                                const m = gbCells[gbCells.length - 1].match(/([\d,]+(?:\.\d+)?)/);
+                                if (m) remainingGb = parseFloat(m[1].replace(/,/g, ""));
+                            }
+                        }
+
+                        if (isNaN(remainingGb) || remainingGb < 0) continue;
+
+                        // 4) البحث عن تاريخ التجديد الصريح YYYY-MM-DD إن وجد في أي خلية في الصف (أدق من حساب الأيام)
+                        for (const td of cells) {
+                            const dText = normalizeDigits(td.innerText || "").trim();
+                            if (/\b20\d{2}[-/]\d{1,2}[-/]\d{1,2}\b/.test(dText) || /\b\d{1,2}[-/]\d{1,2}[-/]20\d{2}\b/.test(dText)) {
+                                const parsedDate = parseExpiryFromText(dText);
+                                if (parsedDate.type === 'date') {
+                                    exp = parsedDate;
+                                    break;
+                                }
+                            }
+                        }
+                        if (exp.type === 'none') {
+                            exp = parseExpiryFromText(rowText);
+                        }
+
+                        if (!results.some(x => x.phone === phone)) {
+                            results.push({
+                                phone: phone,
+                                balance: Math.round(remainingGb * 100) / 100,
+                                expType: exp.type,
+                                expValue: exp.value
+                            });
+                        }
                     }
+
                     return results;
                 };
 
-                const extractFromFullText = () => {
-                    const results = [];
-                    const fullText = normalizeDigits(document.body ? document.body.innerText : "");
-                    const phoneRegex = /\b(0(?:1[0125]\d{8}|[2-9]\d{6,8}))\b/g;
-                    const matches = Array.from(fullText.matchAll(phoneRegex));
-
-                    for (let i = 0; i < matches.length; i++) {
-                        const phone = matches[i][1];
-                        const startIdx = matches[i].index || 0;
-                        const endIdx = (i + 1 < matches.length) ? (matches[i + 1].index || fullText.length) : fullText.length;
-                        const chunk = fullText.slice(startIdx, endIdx).replace(/\s+/g, " ");
-
-                        const gbMatch = chunk.match(/([\d,]+(?:\.\d+)?)\s*(?:GB|جيجا)/i);
-                        if (gbMatch) {
-                            const gb = parseFloat(gbMatch[1].replace(/,/g, ""));
-                            const exp = parseExpiry(chunk);
-                            if (!isNaN(gb) && gb >= 0 && !results.some(x => x.phone === phone)) {
-                                results.push({
-                                    phone: phone,
-                                    balance: Math.round(gb * 100) / 100,
-                                    expType: exp.type,
-                                    expValue: exp.value
-                                });
-                            }
-                        }
+                try {
+                    const url = window.location.href || "";
+                    if (!url.includes("/lines") && url.includes("/dashboard")) {
+                        WaslaaBridge.updateStage("الانتقال إلى صفحة الخطوط...");
+                        window.location.href = "https://www.waslaa.tech/app/lines";
+                        return;
                     }
-                    return results;
-                };
 
-                const runCheck = () => {
-                    attempts++;
-                    try {
-                        const url = window.location.href || "";
-                        if (!url.includes("/lines") && url.includes("/dashboard")) {
-                            WaslaaBridge.updateStage("الانتقال إلى صفحة الخطوط...");
-                            window.location.href = "https://www.waslaa.tech/app/lines";
-                            return;
-                        }
-
-                        let found = extractFromContainers();
-                        if (found.length === 0) {
-                            found = extractFromFullText();
-                        }
-
-                        if (found.length > 0) {
-                            WaslaaBridge.onLinesExtracted(JSON.stringify(found));
-                        } else {
-                            WaslaaBridge.updateStage("الصفحة مفتوحة — جاري التقاط بيانات الخطوط (" + attempts + ")...");
-                        }
-                    } catch (e) {
-                        WaslaaBridge.updateStage("محاولة قراءة (" + attempts + "): " + (e.message || ""));
+                    const found = extractRows();
+                    if (found.length > 0) {
+                        WaslaaBridge.onLinesExtracted(JSON.stringify(found));
+                    } else {
+                        WaslaaBridge.updateStage("جاري قراءة الجيجات المتبقية وتاريخ التجديد...");
                     }
-                };
-
-                runCheck();
-                setTimeout(runCheck, 1200);
-                setTimeout(runCheck, 2500);
+                } catch (e) {
+                    WaslaaBridge.updateStage("تنبيه أثناء القراءة: " + (e.message || ""));
+                }
             })();
         """.trimIndent()
 
