@@ -30,6 +30,13 @@ import kotlin.math.max
 
 class WeSyncService : Service() {
 
+    companion object {
+        const val EXTRA_FORCE_MANUAL = "force_manual"
+        private const val PREFS_NAME = "WE_SYNC_PREFS"
+        private const val KEY_LAST_SYNC_MS = "last_waslaa_sync_ms"
+        private const val SYNC_INTERVAL_MS = 3L * 60L * 60L * 1000L // كل 3 ساعات بالظبط
+    }
+
     private var hiddenWebView: WebView? = null
     private val handler = Handler(Looper.getMainLooper())
 
@@ -44,7 +51,6 @@ class WeSyncService : Service() {
     private val baseDbUrl = "https://my-net-tracker-default-rtdb.firebaseio.com"
     private val tgToken = "8758932915:AAEt_RWVVzh7HBdk1naARW4UurodUPets-w"
     private val tgChatId = "5007105167"
-    private val syncIntervalMs = 3 * 60 * 60 * 1000L // كل 3 ساعات
 
     private var timeoutRunnable: Runnable? = null
     private var heartbeatRunnable: Runnable? = null
@@ -52,11 +58,26 @@ class WeSyncService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val forceManual = intent?.getBooleanExtra(EXTRA_FORCE_MANUAL, false) ?: false
+        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val lastSyncMs = prefs.getLong(KEY_LAST_SYNC_MS, 0L)
+        val now = System.currentTimeMillis()
+        val elapsed = now - lastSyncMs
+
+        // منع التشغيل المتكرر لو مش ضغط يدوي ولسه معداش 3 ساعات كاملة
+        if (!forceManual && lastSyncMs > 0L && elapsed < SYNC_INTERVAL_MS) {
+            val remainingMs = SYNC_INTERVAL_MS - elapsed
+            scheduleExactAlarm(now + remainingMs)
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
         updatedResults = JSONArray()
         failedResults = JSONArray()
         isFinishing = false
 
-        scheduleNext3HoursSync()
+        // جدولة الدورة التالية بعد 3 ساعات
+        scheduleExactAlarm(now + SYNC_INTERVAL_MS)
 
         startForeground(1, buildProgressNotification("جاري الاتصال بـ وصلة تك...", 0, 100))
 
@@ -71,21 +92,24 @@ class WeSyncService : Service() {
         return START_STICKY
     }
 
-    private fun scheduleNext3HoursSync() {
+    private fun scheduleExactAlarm(triggerAtMs: Long) {
         try {
             val alarmManager = getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            val intent = Intent(this, WeSyncService::class.java)
+            val intent = Intent(this, WeSyncService::class.java).apply {
+                putExtra(EXTRA_FORCE_MANUAL, false)
+            }
             val pendingIntent = PendingIntent.getService(
                 this,
                 303,
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            val triggerAt = System.currentTimeMillis() + syncIntervalMs
+            alarmManager.cancel(pendingIntent)
+
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pendingIntent)
             } else {
-                alarmManager.set(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
+                alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerAtMs, pendingIntent)
             }
         } catch (_: Exception) {
         }
@@ -205,13 +229,10 @@ class WeSyncService : Service() {
                         const rowText = normalizeDigits(tr.innerText || "").replace(/\s+/g, " ").trim();
                         if (rowText.length < 10) continue;
 
-                        // 1) استخراج رقم الخدمة (040... أو 01...)
                         const phoneMatch = rowText.match(/\b(0(?:1[0125]\d{8}|[2-9]\d{6,8}))\b/);
                         if (!phoneMatch) continue;
                         const phone = phoneMatch[1];
 
-                        // 2) البحث عن الخلية المدمجة الخاصة بـ (الجيجات المتبقية + الأيام المتبقية)
-                        // مثال نص الخلية: "945.14 GB باقة أساسية خلصت · متبقي 21 يوم"
                         let remainingGb = NaN;
                         let exp = { type: 'none', value: '' };
 
@@ -230,7 +251,6 @@ class WeSyncService : Service() {
                             }
                         }
 
-                        // 3) في حالة عدم تطابق الخلية المدمجة، ناخد آخر عمود GB (في ترتيب الجدول من اليمين لليسار: إجمالي ثم مستخدمة ثم متبقية)
                         if (isNaN(remainingGb)) {
                             const gbCells = cells
                                 .map(td => normalizeDigits(td.innerText || "").trim())
@@ -246,7 +266,6 @@ class WeSyncService : Service() {
 
                         if (isNaN(remainingGb) || remainingGb < 0) continue;
 
-                        // 4) البحث عن تاريخ التجديد الصريح YYYY-MM-DD إن وجد في أي خلية في الصف (أدق من حساب الأيام)
                         for (const td of cells) {
                             const dText = normalizeDigits(td.innerText || "").trim();
                             if (/\b20\d{2}[-/]\d{1,2}[-/]\d{1,2}\b/.test(dText) || /\b\d{1,2}[-/]\d{1,2}[-/]20\d{2}\b/.test(dText)) {
@@ -497,16 +516,20 @@ class WeSyncService : Service() {
         hiddenWebView?.destroy()
         hiddenWebView = null
 
+        val completedAt = System.currentTimeMillis()
+        val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (updatedResults.length() > 0) {
+            prefs.edit().putLong(KEY_LAST_SYNC_MS, completedAt).apply()
+        }
+        scheduleExactAlarm(completedAt + SYNC_INTERVAL_MS)
+
         val report = JSONObject().apply {
-            put("time", SimpleDateFormat("yyyy-MM-dd hh:mm a", Locale.ENGLISH).format(Date()))
+            put("time", SimpleDateFormat("yyyy-MM-dd hh:mm a", Locale.ENGLISH).format(Date(completedAt)))
             put("updated", updatedResults)
             put("failed", failedResults)
         }
 
-        getSharedPreferences("WE_SYNC_PREFS", Context.MODE_PRIVATE)
-            .edit()
-            .putString("LAST_REPORT_JSON", report.toString())
-            .apply()
+        prefs.edit().putString("LAST_REPORT_JSON", report.toString()).apply()
 
         val title = "✅ اكتملت مزامنة وصلة تك"
         val body = "تم تحديث ${updatedResults.length()} خط (التحديث القادم بعد 3 ساعات)"
