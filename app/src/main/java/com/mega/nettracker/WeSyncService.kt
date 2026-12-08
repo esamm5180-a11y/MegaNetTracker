@@ -183,11 +183,17 @@ class WeSyncService : Service() {
                 let attempts = 0;
                 let done = false;
 
-                const parseExpiryFromRow = (rowText) => {
-                    const dateMatch = rowText.match(/(\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{1,2}[-/]\d{1,2}[-/]\d{4})/);
-                    if (dateMatch) {
-                        return { type: 'date', value: dateMatch[1] };
+                const parseExpiry = (rowText) => {
+                    // أولاً: موعد التجديد المباشر مثل 2026-12-26 أو 2027-01-05
+                    const isoDate = rowText.match(/\b(20\d{2}[-/]\d{1,2}[-/]\d{1,2})\b/);
+                    if (isoDate) {
+                        return { type: 'date', value: isoDate[1] };
                     }
+                    const dmyDate = rowText.match(/\b(\d{1,2}[-/]\d{1,2}[-/]20\d{2})\b/);
+                    if (dmyDate) {
+                        return { type: 'date', value: dmyDate[1] };
+                    }
+                    // ثانياً: الأيام المتبقية مثل "متبقي 18 يوم" أو "18 يوم"
                     const daysMatch = rowText.match(/(?:متبقي\s*)?(\d{1,3})\s*(?:يوم|أيام|days?)/i);
                     if (daysMatch) {
                         return { type: 'days', value: daysMatch[1] };
@@ -220,21 +226,19 @@ class WeSyncService : Service() {
                         for (const tr of rows) {
                             const rowText = (tr.innerText || "").replace(/\s+/g, " ").trim();
                             const phoneMatch = rowText.match(/\b(0\d{8,10})\b/);
-
-                            // نبحث عن رقم الجيجات المتبقية (مثل 1250.53 GB)
                             const gbMatch = rowText.match(/([\d,]+(?:\.\d+)?)\s*GB/i);
 
                             if (phoneMatch && gbMatch) {
                                 const phone = phoneMatch[1];
                                 const gb = parseFloat(gbMatch[1].replace(/,/g, ""));
-                                const expInfo = parseExpiryFromRow(rowText);
+                                const exp = parseExpiry(rowText);
 
                                 if (!isNaN(gb) && !extracted.some(x => x.phone === phone)) {
                                     extracted.push({
                                         phone: phone,
                                         balance: Math.round(gb * 100) / 100,
-                                        expType: expInfo.type,
-                                        expValue: expInfo.value
+                                        expType: exp.type,
+                                        expValue: exp.value
                                     });
                                 }
                             }
@@ -245,7 +249,7 @@ class WeSyncService : Service() {
                             clearInterval(timer);
                             WaslaaBridge.onLinesExtracted(JSON.stringify(extracted));
                         } else {
-                            WaslaaBridge.updateStage("جاري قراءة بيانات الخطوط (" + attempts + ")...");
+                            WaslaaBridge.updateStage("جاري قراءة صفوف الخطوط (" + attempts + ")...");
                         }
                     } catch (e) {
                         WaslaaBridge.updateStage("تنبيه أثناء القراءة: " + (e.message || ""));
@@ -347,13 +351,6 @@ class WeSyncService : Service() {
         if (expValue.isBlank()) return ""
         val sdfOut = SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH)
 
-        if (expType == "days") {
-            val days = expValue.trim().toIntOrNull() ?: return ""
-            val cal = Calendar.getInstance()
-            cal.add(Calendar.DAY_OF_YEAR, days)
-            return sdfOut.format(cal.time)
-        }
-
         if (expType == "date") {
             val s = expValue.trim()
             val r1 = Regex("""(\d{4})[-/](\d{1,2})[-/](\d{1,2})""").find(s)
@@ -367,6 +364,14 @@ class WeSyncService : Service() {
                 return "$y-${m.padStart(2, '0')}-${d.padStart(2, '0')}"
             }
         }
+
+        if (expType == "days") {
+            val days = expValue.trim().toIntOrNull() ?: return ""
+            val cal = Calendar.getInstance()
+            cal.add(Calendar.DAY_OF_YEAR, days)
+            return sdfOut.format(cal.time)
+        }
+
         return ""
     }
 
