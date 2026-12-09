@@ -41,7 +41,6 @@ class WeSyncService : Service() {
     private val handler = Handler(Looper.getMainLooper())
 
     private var updatedResults = JSONArray()
-    private var failedResults = JSONArray()
     private var firebaseItems = JSONArray()
     private var isFirebaseArray = true
     private var firebaseObjectKeys = mutableListOf<String>()
@@ -64,7 +63,6 @@ class WeSyncService : Service() {
         val now = System.currentTimeMillis()
         val elapsed = now - lastSyncMs
 
-        // منع التشغيل المتكرر لو مش ضغط يدوي ولسه معداش 3 ساعات كاملة
         if (!forceManual && lastSyncMs > 0L && elapsed < SYNC_INTERVAL_MS) {
             val remainingMs = SYNC_INTERVAL_MS - elapsed
             scheduleExactAlarm(now + remainingMs)
@@ -73,10 +71,8 @@ class WeSyncService : Service() {
         }
 
         updatedResults = JSONArray()
-        failedResults = JSONArray()
         isFinishing = false
 
-        // جدولة الدورة التالية بعد 3 ساعات
         scheduleExactAlarm(now + SYNC_INTERVAL_MS)
 
         startForeground(1, buildProgressNotification("جاري الاتصال بـ وصلة تك...", 0, 100))
@@ -307,9 +303,7 @@ class WeSyncService : Service() {
                     } else {
                         WaslaaBridge.updateStage("جاري قراءة الجيجات المتبقية وتاريخ التجديد...");
                     }
-                } catch (e) {
-                    WaslaaBridge.updateStage("تنبيه أثناء القراءة: " + (e.message || ""));
-                }
+                } catch (e) {}
             })();
         """.trimIndent()
 
@@ -333,7 +327,6 @@ class WeSyncService : Service() {
 
         timeoutRunnable = Runnable {
             if (!isFinishing) {
-                recordFailure("عام", "وصلة تك", "انتهى وقت الانتظار: $currentStage")
                 finishSyncAndNotify()
             }
         }
@@ -390,12 +383,9 @@ class WeSyncService : Service() {
                                     put("daily", newDaily)
                                     put("expiry", formattedExpiry.ifEmpty { "غير متاح" })
                                 })
-                            } else {
-                                recordFailure(phone, "خط غير مسجل ($phone)", "موجود في وصلة تك ($balance GB) لكن غير مضاف في التطبيق")
                             }
                         }
-                    } catch (e: Exception) {
-                        recordFailure("خطأ", "معالجة البيانات", e.message ?: "خطأ غير معروف")
+                    } catch (_: Exception) {
                     }
 
                     handler.post { finishSyncAndNotify() }
@@ -503,14 +493,6 @@ class WeSyncService : Service() {
         return newDaily
     }
 
-    private fun recordFailure(phone: String, name: String, reason: String) {
-        failedResults.put(JSONObject().apply {
-            put("name", name)
-            put("phone", phone)
-            put("reason", reason)
-        })
-    }
-
     private fun finishSyncAndNotify() {
         MainActivity.hideLiveBrowser()
         hiddenWebView?.destroy()
@@ -518,43 +500,35 @@ class WeSyncService : Service() {
 
         val completedAt = System.currentTimeMillis()
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        if (updatedResults.length() > 0) {
+        val updatedCount = updatedResults.length()
+
+        if (updatedCount > 0) {
             prefs.edit().putLong(KEY_LAST_SYNC_MS, completedAt).apply()
-        }
-        scheduleExactAlarm(completedAt + SYNC_INTERVAL_MS)
 
-        val report = JSONObject().apply {
-            put("time", SimpleDateFormat("yyyy-MM-dd hh:mm a", Locale.ENGLISH).format(Date(completedAt)))
-            put("updated", updatedResults)
-            put("failed", failedResults)
-        }
-
-        prefs.edit().putString("LAST_REPORT_JSON", report.toString()).apply()
-
-        val title = "✅ اكتملت مزامنة وصلة تك"
-        val body = "تم تحديث ${updatedResults.length()} خط (التحديث القادم بعد 3 ساعات)"
-
-        val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val doneNotif = NotificationCompat.Builder(this, MainActivity.CHANNEL_ALERTS)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle(title)
-            .setContentText(body)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true)
-            .build()
-        nm.notify(202, doneNotif)
-
-        thread {
-            val tgMsg = StringBuilder("📊 <b>تقرير مزامنة وصلة تك (كل 3 ساعات)</b>\n")
-            tgMsg.append("✅ تم تحديث: <b>${updatedResults.length()}</b> خط\n")
-            if (failedResults.length() > 0) {
-                tgMsg.append("⚠️ ملاحظات: <b>${failedResults.length()}</b>\n")
-                for (i in 0 until failedResults.length()) {
-                    val f = failedResults.getJSONObject(i)
-                    tgMsg.append("• <b>${f.optString("name")}</b> — <i>${f.optString("reason")}</i>\n")
-                }
+            val report = JSONObject().apply {
+                put("time", SimpleDateFormat("yyyy-MM-dd hh:mm a", Locale.ENGLISH).format(Date(completedAt)))
+                put("updated", updatedResults)
             }
-            sendTelegram(tgMsg.toString())
+            prefs.edit().putString("LAST_REPORT_JSON", report.toString()).apply()
+
+            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val doneNotif = NotificationCompat.Builder(this, MainActivity.CHANNEL_ALERTS)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle("✅ اكتملت مزامنة وصلة تك")
+                .setContentText("تم تحديث $updatedCount خط (التحديث القادم بعد 3 ساعات)")
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true)
+                .build()
+            nm.notify(202, doneNotif)
+
+            thread {
+                val tgMsg = "📊 <b>تقرير مزامنة وصلة تك (كل 3 ساعات)</b>\n✅ تم تحديث: <b>$updatedCount</b> خط"
+                sendTelegram(tgMsg)
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                stopSelf()
+            }
+        } else {
+            // لو لم يتم تحديث أي خط (مثلاً انتهى الوقت أو الصفحة لم تقرأ) لا نرسل رسائل مزعجة أو ملاحظات
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
         }
