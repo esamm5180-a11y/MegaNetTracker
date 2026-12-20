@@ -34,7 +34,7 @@ class WeSyncService : Service() {
         const val EXTRA_FORCE_MANUAL = "force_manual"
         private const val PREFS_NAME = "WE_SYNC_PREFS"
         private const val KEY_LAST_SYNC_MS = "last_waslaa_sync_ms"
-        private const val SYNC_INTERVAL_MS = 3L * 60L * 60L * 1000L // كل 3 ساعات بالظبط
+        private const val SYNC_INTERVAL_MS = 1L * 60L * 60L * 1000L // كل ساعة
     }
 
     private var hiddenWebView: WebView? = null
@@ -114,7 +114,7 @@ class WeSyncService : Service() {
     private fun buildProgressNotification(text: String, progress: Int, max: Int) =
         NotificationCompat.Builder(this, MainActivity.CHANNEL_SYNC)
             .setSmallIcon(android.R.drawable.ic_popup_sync)
-            .setContentTitle("مزامنة وصلة تك (كل 3 ساعات)")
+            .setContentTitle("مزامنة وصلة تك (كل ساعة)")
             .setContentText(text)
             .setProgress(max, progress, progress == 0)
             .setOngoing(true)
@@ -515,20 +515,19 @@ class WeSyncService : Service() {
             val doneNotif = NotificationCompat.Builder(this, MainActivity.CHANNEL_ALERTS)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle("✅ اكتملت مزامنة وصلة تك")
-                .setContentText("تم تحديث $updatedCount خط (التحديث القادم بعد 3 ساعات)")
+                .setContentText("تم تحديث $updatedCount خط (التحديث القادم بعد ساعة)")
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setAutoCancel(true)
                 .build()
             nm.notify(202, doneNotif)
 
             thread {
-                val tgMsg = "📊 <b>تقرير مزامنة وصلة تك (كل 3 ساعات)</b>\n✅ تم تحديث: <b>$updatedCount</b> خط"
+                val tgMsg = "📊 <b>تقرير مزامنة وصلة تك (كل ساعة)</b>\n✅ تم تحديث: <b>$updatedCount</b> خط"
                 sendTelegram(tgMsg)
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
             }
         } else {
-            // لو لم يتم تحديث أي خط (مثلاً انتهى الوقت أو الصفحة لم تقرأ) لا نرسل رسائل مزعجة أو ملاحظات
             stopForeground(STOP_FOREGROUND_REMOVE)
             stopSelf()
         }
