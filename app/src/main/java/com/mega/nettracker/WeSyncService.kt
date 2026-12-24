@@ -200,7 +200,7 @@ class WeSyncService : Service() {
                 const normalizeDigits = (str) => {
                     return (str || "")
                         .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
-                        .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+                        .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶٧٨٩".indexOf(d));
                 };
 
                 const parseExpiryFromText = (txt) => {
@@ -351,7 +351,7 @@ class WeSyncService : Service() {
                 timeoutRunnable?.let { handler.removeCallbacks(it) }
                 heartbeatRunnable?.let { handler.removeCallbacks(it) }
                 CookieManager.getInstance().flush()
-                updateProgress("جاري تحديث الخطوط وحساب السحب اليومي...", 80, 100)
+                updateProgress("جاري تحديث الخطوط...", 80, 100)
 
                 thread {
                     try {
@@ -370,7 +370,8 @@ class WeSyncService : Service() {
 
                             if (match != null) {
                                 val lineTitle = match.second.optString("name").ifEmpty { phone }
-                                val newDaily = patchFirebaseLine(
+                                val fixedDaily = match.second.optDouble("dailyManual", 0.0)
+                                patchFirebaseLine(
                                     match.first,
                                     match.second,
                                     balance,
@@ -380,7 +381,7 @@ class WeSyncService : Service() {
                                     put("name", lineTitle)
                                     put("phone", phone)
                                     put("balance", balance)
-                                    put("daily", newDaily)
+                                    put("daily", fixedDaily)
                                     put("expiry", formattedExpiry.ifEmpty { "غير متاح" })
                                 })
                             }
@@ -422,57 +423,19 @@ class WeSyncService : Service() {
         return ""
     }
 
-    private fun calcActualDailyUsage(
-        oldBalance: Double?,
-        newBalance: Double,
-        oldRealTs: Long,
-        oldSyncTs: Long,
-        nowMs: Long,
-        currentDaily: Double
-    ): Double {
-        val safeCurrentDaily = if (currentDaily in 1.0..250.0) currentDaily else 45.0
-        if (oldBalance == null || oldBalance <= 0.0 || oldBalance > 5000.0) return safeCurrentDaily
-        val consumedGb = oldBalance - newBalance
-        if (consumedGb <= 0.5) return safeCurrentDaily
-
-        val refTs = when {
-            oldRealTs > 0 && oldRealTs < nowMs -> oldRealTs
-            oldSyncTs > 0 && oldSyncTs < nowMs -> oldSyncTs
-            else -> null
-        } ?: return safeCurrentDaily
-
-        val elapsedMs = nowMs - refTs
-        if (elapsedMs < (2.5 * 3600 * 1000L).toLong()) return safeCurrentDaily
-
-        val elapsedDays = elapsedMs / (1000.0 * 3600.0 * 24.0)
-        val actualRate = consumedGb / elapsedDays
-
-        return if (actualRate in 1.0..250.0) {
-            Math.round(actualRate * 100.0) / 100.0
-        } else {
-            safeCurrentDaily
-        }
-    }
-
     private fun patchFirebaseLine(
         key: String,
         lineObj: JSONObject,
         newBalance: Double,
         expDate: String
-    ): Double {
+    ) {
         val nowMs = System.currentTimeMillis()
-        val oldBalance = if (lineObj.has("baseBalance")) lineObj.optDouble("baseBalance", -1.0) else null
-        val oldDaily = lineObj.optDouble("dailyManual", 45.0)
-        val oldRealTs = lineObj.optLong("realCheckTime", 0L)
         val oldSync = lineObj.optLong("lastSyncTime", 0L)
-
-        val newDaily = calcActualDailyUsage(oldBalance, newBalance, oldRealTs, oldSync, nowMs, oldDaily)
         val newSync = max(nowMs, oldSync + 60000L)
 
         try {
             val patch = JSONObject().apply {
                 put("baseBalance", newBalance)
-                put("dailyManual", newDaily)
                 put("lastSyncTime", newSync)
                 put("realCheckTime", nowMs)
                 if (expDate.isNotEmpty()) {
@@ -490,7 +453,6 @@ class WeSyncService : Service() {
             conn.responseCode
         } catch (_: Exception) {
         }
-        return newDaily
     }
 
     private fun finishSyncAndNotify() {
