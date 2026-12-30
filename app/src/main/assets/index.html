@@ -334,6 +334,9 @@
                 <div class="section-title"><i class="fa-solid fa-triangle-exclamation"></i> خطوط تتطلب المتابعة فوراً:</div>
             </div>
             <div class="alert-list" id="ctrlAlertsList"></div>
+            <button type="button" class="btn-ctrl" style="width:100%;margin-top:8px;" onclick="openPickerModal()">
+                <i class="fa-solid fa-list"></i> عرض كل الخطوط
+            </button>
         </section>
 
         <section class="ctrl-card">
@@ -591,7 +594,7 @@
     }
 
     function openPickerModal() {
-        document.getElementById("infoTitle").textContent = "اختيار خط";
+        document.getElementById("infoTitle").textContent = "اختيار خط (كل الخطوط)";
         document.getElementById("infoBody").innerHTML = lines.map((l, i) => `
             <div class="alert-row" onclick="selectedIdx=${i}; renderSettings(); closeModal('infoModal');">
                 <span class="pill-gb mono">${liveBalance(l).toFixed(1)} GB</span>
@@ -621,14 +624,82 @@
     }
 
     function openConfigModal() {
-        document.getElementById("infoTitle").textContent = "إعدادات Firebase والنسخ الاحتياطي";
+        document.getElementById("infoTitle").textContent = "إعدادات Firebase وتيليجرام والنسخ الاحتياطي";
+        const tgToken = localStorage.getItem("we_tg_token") || "";
+        const tgChat = localStorage.getItem("we_tg_chat") || "";
         document.getElementById("infoBody").innerHTML = `
             <div class="form-row"><label>رابط Firebase</label><input id="cfgUrl" class="form-input mono" value="${dbUrl}"></div>
-            <button type="button" class="btn-ctrl green" onclick="dbUrl=document.getElementById('cfgUrl').value.trim().replace(/\\/+$/,'');localStorage.setItem('we_db_url',dbUrl);fetchData();closeModal('infoModal');toast('تم الحفظ');">حفظ الرابط</button>
-            <textarea id="cfgBak" class="form-input mono" rows="3" style="margin-top:8px;">${JSON.stringify(lines)}</textarea>
-            <button type="button" class="btn-ctrl" onclick="navigator.clipboard?.writeText(document.getElementById('cfgBak').value);toast('تم النسخ');">نسخ احتياطي</button>
+            <button type="button" class="btn-ctrl green" onclick="saveConfigFromModal()">حفظ رابط Firebase</button>
+
+            <div class="form-row" style="margin-top:12px;"><label>توكن بوت تيليجرام (Bot Token)</label><input id="cfgTgToken" class="form-input mono" value="${tgToken}" placeholder="123456:ABC-DEF..."></div>
+            <div class="form-row"><label>معرّف المحادثة (Chat ID)</label><input id="cfgTgChat" class="form-input mono" value="${tgChat}" placeholder="-100... أو رقم الحساب"></div>
+            <div class="grid-2">
+                <button type="button" class="btn-ctrl green" onclick="saveTelegramFromModal()">حفظ تيليجرام</button>
+                <button type="button" class="btn-ctrl" onclick="testTelegramFromModal()">تجربة إرسال</button>
+            </div>
+
+            <div class="form-row" style="margin-top:12px;"><label>النسخة الاحتياطية (JSON)</label>
+            <textarea id="cfgBak" class="form-input mono" rows="4">${JSON.stringify(lines)}</textarea></div>
+            <div class="grid-2">
+                <button type="button" class="btn-ctrl" onclick="copyBackupFromModal()">نسخ احتياطي</button>
+                <button type="button" class="btn-ctrl danger" onclick="restoreBackupFromModal()">استعادة النسخة</button>
+            </div>
         `;
         document.getElementById("infoModal").classList.add("active");
+    }
+
+    function saveConfigFromModal() {
+        const val = (document.getElementById("cfgUrl")?.value || "").trim().replace(/\/+$/, "");
+        if (!val) return toast("أدخل رابط Firebase");
+        dbUrl = val;
+        localStorage.setItem("we_db_url", dbUrl);
+        fetchData();
+        toast("تم حفظ رابط Firebase");
+    }
+
+    function saveTelegramFromModal() {
+        const token = (document.getElementById("cfgTgToken")?.value || "").trim();
+        const chat = (document.getElementById("cfgTgChat")?.value || "").trim();
+        localStorage.setItem("we_tg_token", token);
+        localStorage.setItem("we_tg_chat", chat);
+        toast("تم حفظ إعدادات تيليجرام");
+    }
+
+    async function testTelegramFromModal() {
+        const token = (document.getElementById("cfgTgToken")?.value || localStorage.getItem("we_tg_token") || "").trim();
+        const chat = (document.getElementById("cfgTgChat")?.value || localStorage.getItem("we_tg_chat") || "").trim();
+        if (!token || !chat) return toast("أدخل التوكن والـ Chat ID أولاً");
+        try {
+            const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage?chat_id=${encodeURIComponent(chat)}&text=${encodeURIComponent("اختبار اتصال ميجا نت (MegaNetTracker)")}`);
+            toast(res.ok ? "تم إرسال رسالة الاختبار" : "فشل الإرسال - راجع التوكن");
+        } catch (_) {
+            toast("تعذر الاتصال بتيليجرام");
+        }
+    }
+
+    function copyBackupFromModal() {
+        const txt = document.getElementById("cfgBak")?.value || "";
+        navigator.clipboard?.writeText(txt);
+        toast("تم نسخ النسخة الاحتياطية");
+    }
+
+    async function restoreBackupFromModal() {
+        try {
+            const raw = document.getElementById("cfgBak")?.value || "";
+            const arr = JSON.parse(raw);
+            if (!Array.isArray(arr)) return toast("صيغة JSON يجب أن تكون مصفوفة خطوط");
+            if (!confirm("استبدال بيانات الخطوط في Firebase بالنسخة المكتوبة؟")) return;
+            await fetch(`${dbUrl}/net_tracker_data.json`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(arr)
+            });
+            await fetchData();
+            closeModal("infoModal");
+            toast("تمت استعادة الخطوط");
+        } catch (_) {
+            toast("JSON غير صالح");
+        }
     }
 
     async function patchSelected(patch) {
