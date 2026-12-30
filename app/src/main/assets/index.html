@@ -16,14 +16,12 @@
             --surface-elevated: #111827;
             --surface-inner: #070d18;
             --accent: #38bdf8;
-            --accent-glow: rgba(56, 189, 248, 0.25);
             --accent-gradient: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
             --danger: #ef4444;
             --danger-bg: rgba(239, 68, 68, 0.12);
             --warning: #f59e0b;
             --success: #10b981;
             --success-bg: rgba(16, 185, 129, 0.12);
-            --success-glow: rgba(16, 185, 129, 0.3);
             --telegram: #0284c7;
             --text-primary: #f8fafc;
             --text-secondary: #94a3b8;
@@ -52,7 +50,6 @@
             display: flex;
             flex-direction: column;
             gap: 12px;
-            position: relative;
         }
         .header-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
         .brand { display: flex; align-items: center; gap: 12px; }
@@ -107,7 +104,7 @@
         .hero-card {
             background: linear-gradient(180deg, #0e1726 0%, #070d18 100%);
             border: 1.5px solid rgba(56, 189, 248, 0.32); border-radius: 22px;
-            padding: 18px 16px; margin-bottom: 18px; position: relative;
+            padding: 18px 16px; margin-bottom: 18px;
         }
         .hero-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
         .live-chip { background: var(--success-bg); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 20px; display: inline-flex; align-items: center; gap: 5px; }
@@ -179,7 +176,7 @@
                 <div class="brand-icon"><i class="fa-solid fa-wifi"></i></div>
                 <div class="brand-meta">
                     <div style="display:flex; align-items:center; gap:8px;">
-                        <h1 id="headerTitle">--</h1>
+                        <h1 id="headerTitle">MegaNetTracker</h1>
                         <span id="roleBadgeIndicator" class="role-pill admin">أدمن (متحكم)</span>
                     </div>
                     <div class="brand-note-pill" id="headerNote">مزامنة تلقائية + إشعارات</div>
@@ -309,7 +306,7 @@
         <h3 style="text-align: center; font-size: 15px; margin-bottom: 4px; font-weight: 800;">تقرير آخر مزامنة مع موقع WE</h3>
         <div id="syncReportTimeLabel" style="text-align: center; font-size: 11px; color: var(--text-secondary); margin-bottom: 12px;">--</div>
         <div style="display: flex; gap: 8px; margin-bottom: 12px;">
-            <button type="button" class="btn btn-flex btn-sync-we" onclick="closeSyncReportModal(); triggerNativeWeSync(false);"><i class="fa-solid fa-arrows-rotate"></i> فحص الكل (22 خط)</button>
+            <button type="button" class="btn btn-flex btn-sync-we" onclick="closeSyncReportModal(); triggerNativeWeSync(false);"><i class="fa-solid fa-arrows-rotate"></i> فحص الكل</button>
             <button type="button" class="btn btn-flex btn-early-renew" onclick="closeSyncReportModal(); triggerNativeWeSync(true);"><i class="fa-solid fa-rotate-right"></i> إعادة الفاشلين</button>
         </div>
         <h4 style="font-size: 12.5px; color: #f87171; margin-bottom: 6px;">⚠️ الخطوط التي لم تتحدث:</h4>
@@ -423,572 +420,395 @@
                 <div><label>حد الأيام (يوم)</label><input type="number" id="inputAlertDays" class="form-input" min="1" max="30" required></div>
             </div>
             <div class="form-row"><label>تاريخ الانتهاء</label><input type="date" id="inputExpiryDate" class="form-input" required></div>
-            <button type="submit" class="modal-submit-btn">حفظ الخط ونشره للأجهزة</button>
+            <button type="submit" class="modal-submit-btn">حفظ البيانات</button>
         </form>
     </div>
 </div>
 
-<div class="toast-notify" id="toastBox"><i class="fa-solid fa-circle-check" id="toastIcon"></i><span id="toastMsg">تم</span></div>
+<div class="toast-notify" id="toastNotify"><i class="fa-solid fa-circle-info"></i> <span id="toastText"></span></div>
 
 <script>
-    const SECONDS_IN_DAY = 86400;
-    const PRIMARY_STORAGE_KEY = 'WE_NET_TRACKER_MASTER_DATA';
-    const GLOBAL_HISTORY_KEY = 'WE_NET_TRACKER_GLOBAL_HISTORY';
-    const SENT_ALERTS_KEY = 'NET_TRACKER_SENT_ALERTS_MAP';
-    const ADMIN_PERM_KEY = 'NET_TRACKER_IS_ADMIN_DEVICE';
-    const DEFAULT_FIREBASE_URL = "https://my-net-tracker-default-rtdb.firebaseio.com";
+    const DEFAULT_DB = "https://my-net-tracker-default-rtdb.firebaseio.com";
+    let state = {
+        dbUrl: localStorage.getItem("we_db_url") || DEFAULT_DB,
+        isAdmin: localStorage.getItem("we_is_admin") !== "false",
+        lines: [],
+        keys: [],
+        isArray: true,
+        selectedIndex: 0,
+        sortMode: "burn",
+        history: JSON.parse(localStorage.getItem("we_history_log") || "[]")
+    };
 
-    if (localStorage.getItem(ADMIN_PERM_KEY) === null) localStorage.setItem(ADMIN_PERM_KEY, 'true');
-    let isMasterAdmin = (localStorage.getItem(ADMIN_PERM_KEY) === 'true');
-    let canSendLiveAlerts = false;
-    setTimeout(() => { canSendLiveAlerts = true; }, 5000);
-    let sentAlertsMap = JSON.parse(localStorage.getItem(SENT_ALERTS_KEY)) || {};
+    function showToast(msg) {
+        const el = document.getElementById("toastNotify");
+        document.getElementById("toastText").textContent = msg;
+        el.classList.add("show");
+        setTimeout(() => el.classList.remove("show"), 2600);
+    }
 
-    function triggerNativeWeSync(onlyFailed = false) {
-        if (typeof AndroidAPI !== 'undefined' && AndroidAPI.startWeSync) {
-            AndroidAPI.startWeSync(onlyFailed);
-            showToast(onlyFailed ? "🔄 جاري إعادة محاولة الفاشلين..." : "🚀 بدأت مزامنة 22 خط WE (تابع شريط الإشعارات)");
+    function getLiveBalance(line) {
+        const base = Number(line.baseBalance ?? line.balance ?? 0);
+        const daily = Number(line.dailyManual ?? 0);
+        const lastSync = Number(line.lastSyncTime ?? Date.now());
+        const daysElapsed = Math.max(0, (Date.now() - lastSync) / 86400000);
+        return Math.max(0, base - (daysElapsed * daily));
+    }
+
+    function getDaysLeft(line) {
+        if (!line.expiryDate) return 999;
+        const diff = (new Date(line.expiryDate + "T23:59:59").getTime() - Date.now()) / 86400000;
+        return Math.ceil(diff);
+    }
+
+    function addHistory(type, lineName, note) {
+        state.history.unshift({ type, lineName, note, time: new Date().toLocaleString("ar-EG") });
+        state.history = state.history.slice(0, 120);
+        localStorage.setItem("we_history_log", JSON.stringify(state.history));
+    }
+
+    async function fetchFirebaseData() {
+        try {
+            const res = await fetch(`${state.dbUrl}/net_tracker_data.json?nocache=${Date.now()}`);
+            const data = await res.json();
+            if (!data) { state.lines = []; state.keys = []; renderAll(); return; }
+            if (Array.isArray(data)) {
+                state.isArray = true;
+                state.keys = data.map((_, i) => String(i));
+                state.lines = data.filter(Boolean);
+            } else {
+                state.isArray = false;
+                state.keys = Object.keys(data);
+                state.lines = state.keys.map(k => data[k]).filter(Boolean);
+            }
+            if (state.selectedIndex >= state.lines.length) state.selectedIndex = 0;
+            renderAll();
+        } catch (e) {
+            showToast("تعذر تحميل البيانات من Firebase");
+        }
+    }
+
+    async function patchLine(idx, patchObj) {
+        const key = state.keys[idx];
+        if (!key) return;
+        try {
+            await fetch(`${state.dbUrl}/net_tracker_data/${key}.json`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(patchObj)
+            });
+            await fetchFirebaseData();
+        } catch (e) {
+            showToast("فشل حفظ التعديل سحابياً");
+        }
+    }
+
+    function renderAll() {
+        document.getElementById("totalLinesCounter").textContent = state.lines.length;
+        const roleEl = document.getElementById("roleBadgeIndicator");
+        roleEl.className = `role-pill ${state.isAdmin ? "admin" : "viewer"}`;
+        roleEl.textContent = state.isAdmin ? "أدمن (متحكم)" : "مشاهد";
+
+        renderAlerts();
+        renderHero();
+        renderTable();
+    }
+
+    function renderAlerts() {
+        const alerts = [];
+        state.lines.forEach((l, i) => {
+            const bal = getLiveBalance(l);
+            const days = getDaysLeft(l);
+            const gbLim = Number(l.alertGB ?? 15);
+            const dayLim = Number(l.alertDays ?? 5);
+            if (bal <= gbLim || days <= dayLim) {
+                alerts.push({ idx: i, name: l.name || l.weServiceNumber || "خط", bal, days, gbFlag: bal <= gbLim, dayFlag: days <= dayLim });
+            }
+        });
+        const hub = document.getElementById("alertHubSection");
+        const list = document.getElementById("alertLinesContainer");
+        document.getElementById("alertHubCount").textContent = `${alerts.length} خطوط`;
+        if (!alerts.length) { hub.classList.remove("active"); return; }
+        hub.classList.add("active");
+        list.innerHTML = alerts.map(a => `
+            <div class="alert-line-item" onclick="selectLine(${a.idx})">
+                <strong>${a.name}</strong>
+                <div style="display:flex;gap:6px;">
+                    ${a.gbFlag ? `<span class="alert-tag gb">${a.bal.toFixed(1)} GB</span>` : ""}
+                    ${a.dayFlag ? `<span class="alert-tag days">${a.days} يوم</span>` : ""}
+                </div>
+            </div>
+        `).join("");
+    }
+
+    function renderHero() {
+        const line = state.lines[state.selectedIndex];
+        if (!line) return;
+        const bal = getLiveBalance(line);
+        const pkg = Number(line.monthlyPackage ?? 250) || 250;
+        const pct = Math.max(0, Math.min(100, (bal / pkg) * 100));
+        const days = getDaysLeft(line);
+
+        document.getElementById("searchTriggerLabel").textContent = line.name || line.weServiceNumber || "خط";
+        document.getElementById("heroLineBadge").textContent = line.weServiceNumber || "------";
+        document.getElementById("heroCardAddressText").textContent = line.address || "العنوان";
+        document.getElementById("liveBalanceDisplay").textContent = bal.toFixed(3);
+        document.getElementById("percentageText").textContent = `${pct.toFixed(2)}%`;
+        document.getElementById("progressFillBar").style.width = `${pct}%`;
+        document.getElementById("monthlyTotalDisplay").textContent = `الباقة: ${pkg} GB`;
+        document.getElementById("dailyBurnDisplay").textContent = `السحب: ${Number(line.dailyManual ?? 0)} GB/يوم`;
+        document.getElementById("alertDaysDisplay").textContent = `حد الأيام: ${Number(line.alertDays ?? 5)} أيام`;
+        document.getElementById("alertGBDisplay").textContent = `حد الجيجات: ${Number(line.alertGB ?? 15)} GB`;
+        document.getElementById("expiryDateDisplay").textContent = `الانتهاء: ${line.expiryDate || "--"}`;
+        document.getElementById("daysBadge").textContent = days < 999 ? `${days} يوم` : "--";
+
+        const paid = Boolean(line.isPaid);
+        const payBtn = document.getElementById("paySubscriptionBtn");
+        payBtn.classList.toggle("paid", paid);
+        document.getElementById("payBtnLabel").textContent = paid ? "مدفوع" : "دفع الاشتراك";
+        document.getElementById("paymentStatusBadge").style.display = paid ? "inline-flex" : "none";
+    }
+
+    function renderTable() {
+        const tbody = document.getElementById("allLinesTableBody");
+        const rows = state.lines.map((l, idx) => ({ l, idx, bal: getLiveBalance(l), burn: Number(l.dailyManual ?? 0), days: getDaysLeft(l) }));
+        if (state.sortMode === "burn") rows.sort((a, b) => b.burn - a.burn);
+        else if (state.sortMode === "gb") rows.sort((a, b) => a.bal - b.bal);
+        else rows.sort((a, b) => a.days - b.days);
+
+        tbody.innerHTML = rows.map(({ l, idx, bal, burn, days }) => {
+            const danger = bal <= Number(l.alertGB ?? 15) || days <= Number(l.alertDays ?? 5);
+            return `
+                <tr onclick="selectLine(${idx})">
+                    <td><strong>${l.name || l.weServiceNumber || "-"}</strong></td>
+                    <td>${l.address || "-"}</td>
+                    <td class="mono">${bal.toFixed(1)}</td>
+                    <td class="mono">${burn}</td>
+                    <td class="mono">${days < 999 ? days : "-"}</td>
+                    <td><span class="status-pill ${l.isPaid ? "safe" : "paid-pending"}">${l.isPaid ? "مدفوع" : "مستحق"}</span></td>
+                    <td><span class="status-pill ${danger ? "danger" : "safe"}">${danger ? "تنبيه" : "مستقر"}</span></td>
+                </tr>
+            `;
+        }).join("");
+    }
+
+    function selectLine(idx) { state.selectedIndex = idx; renderAll(); closeSearchModal(); }
+    function toggleSortBar() { document.getElementById("sortSelectorBar").classList.toggle("active"); }
+    function changeSortMode(mode) {
+        state.sortMode = mode;
+        ["burn", "gb", "date"].forEach(m => document.getElementById(`tab-${m}`).classList.toggle("active", m === mode));
+        const labels = { burn: "الأعلى سحباً", gb: "قرب انتهاء الجيجات", date: "قرب انتهاء التاريخ" };
+        document.getElementById("sortModeLabel").textContent = labels[mode];
+        renderTable();
+    }
+
+    function triggerNativeWeSync(retryFailedOnly) {
+        if (window.AndroidBridge && typeof window.AndroidBridge.triggerManualSync === "function") {
+            window.AndroidBridge.triggerManualSync(Boolean(retryFailedOnly));
+            showToast("تم بدء مزامنة WE في الخلفية");
         } else {
-            showToast("ميزة المزامنة تعمل داخل تطبيق الأندرويد", true);
+            fetchFirebaseData();
+            showToast("تم تحديث البيانات من Firebase");
         }
     }
 
     function openSyncReportModal() {
-        let reportData = { time: "لا يوجد فحص مسجل بعد", updated: [], failed: [] };
-        if (typeof AndroidAPI !== 'undefined' && AndroidAPI.getLastSyncReport) {
-            try { reportData = JSON.parse(AndroidAPI.getLastSyncReport()); } catch (e) {}
+        const raw = localStorage.getItem("LAST_REPORT_JSON");
+        const failedEl = document.getElementById("syncFailedListContainer");
+        const updatedEl = document.getElementById("syncUpdatedListContainer");
+        if (!raw) {
+            document.getElementById("syncReportTimeLabel").textContent = "لا يوجد تقرير محفوظ بعد";
+            failedEl.innerHTML = `<div class="history-item failed"><span>لا توجد بيانات</span></div>`;
+            updatedEl.innerHTML = "";
+        } else {
+            const rep = JSON.parse(raw);
+            document.getElementById("syncReportTimeLabel").textContent = rep.time || "--";
+            const upd = rep.updated || [];
+            updatedEl.innerHTML = upd.length ? upd.map(u => `<div class="history-item renewal"><span>${u.name || u.phone}</span><strong class="mono">${u.balance} GB</strong></div>`).join("") : `<div class="history-item"><span>لا يوجد</span></div>`;
+            failedEl.innerHTML = `<div class="history-item failed"><span>تم تحديث ${upd.length} خط</span></div>`;
         }
-        document.getElementById('syncReportTimeLabel').innerText = `وقت الفحص: ${reportData.time || '--'}`;
-        const failedBox = document.getElementById('syncFailedListContainer');
-        failedBox.innerHTML = (!reportData.failed || reportData.failed.length === 0)
-            ? `<div style="text-align:center; color:#34d399; padding:10px; font-size:12px;">لا توجد خطوط فاشلة</div>`
-            : reportData.failed.map(f => `<div class="history-item failed"><div><div style="font-size:12.5px; font-weight:800; color:#f87171;">${f.name}</div><div style="font-size:11px; color:var(--text-secondary);">${f.reason}</div></div><div class="mono" style="font-size:12px; color:#fff;">${f.phone}</div></div>`).join('');
-        const updatedBox = document.getElementById('syncUpdatedListContainer');
-        updatedBox.innerHTML = (!reportData.updated || reportData.updated.length === 0)
-            ? `<div style="text-align:center; color:var(--text-secondary); padding:10px; font-size:12px;">لم يتم تحديث أي خط بعد</div>`
-            : reportData.updated.map(u => `<div class="history-item renewal"><div><div style="font-size:12.5px; font-weight:800; color:#34d399;">${u.name}</div><div style="font-size:11px; color:var(--text-secondary);">الانتهاء: ${u.expiry}</div></div><div class="mono" style="font-size:12.5px; font-weight:800; color:#fff;">${u.balance} GB</div></div>`).join('');
-        document.getElementById('syncReportModalOverlay').classList.add('active');
+        document.getElementById("syncReportModalOverlay").classList.add("active");
     }
-    function closeSyncReportModal() { document.getElementById('syncReportModalOverlay').classList.remove('active'); }
+    function closeSyncReportModal() { document.getElementById("syncReportModalOverlay").classList.remove("active"); }
 
-    function updateRoleUI() {
-        const badge = document.getElementById('roleBadgeIndicator');
-        if (badge) {
-            badge.innerText = isMasterAdmin ? "أدمن (متحكم)" : "عرض فقط";
-            badge.className = isMasterAdmin ? "role-pill admin" : "role-pill viewer";
-        }
-        const adminBox = document.getElementById('adminToggleCheckbox');
-        if (adminBox) adminBox.checked = isMasterAdmin;
-    }
-
-    function toggleAdminPermission(enable) {
-        isMasterAdmin = enable;
-        localStorage.setItem(ADMIN_PERM_KEY, enable ? 'true' : 'false');
-        updateRoleUI();
-        showToast(enable ? "✅ تم تفعيل وضع الأدمن" : "تم التحويل لوضع العرض فقط");
-        if (enable) syncToCloud();
-    }
-
-    function sendNativeNotification(title, message) {
-        if (typeof AndroidAPI !== 'undefined' && AndroidAPI.showNotification) AndroidAPI.showNotification(title, message);
-    }
-
-    function showToast(msg, isError = false) {
-        const box = document.getElementById('toastBox');
-        const icon = document.getElementById('toastIcon');
-        document.getElementById('toastMsg').innerText = msg;
-        icon.className = isError ? "fa-solid fa-circle-exclamation" : "fa-solid fa-circle-check";
-        icon.style.color = isError ? "var(--danger)" : "var(--success)";
-        box.classList.add('show');
-        setTimeout(() => box.classList.remove('show'), 3000);
-    }
-
-    function getOffsetDate(days) {
-        const target = new Date();
-        target.setDate(target.getDate() + days);
-        return `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-${String(target.getDate()).padStart(2, '0')}`;
-    }
-
-    function loadSavedLinesSafely() {
-        const raw = localStorage.getItem(PRIMARY_STORAGE_KEY);
-        if (raw) {
-            try {
-                const parsed = JSON.parse(raw);
-                if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-            } catch (e) {}
-        }
-        return [{
-            id: "line_default_1", name: "0402085503", weServiceNumber: "0402085503",
-            address: "المنزل", note: "البيت", baseBalance: 700.0, dailyManual: 5.0,
-            monthlyPackage: 700.0, alertGB: 50.0, alertDays: 5, expiryDate: getOffsetDate(25),
-            lastSyncTime: Date.now(), isPaid: false
-        }];
-    }
-
-    let allLines = loadSavedLinesSafely();
-    let globalHistory = JSON.parse(localStorage.getItem(GLOBAL_HISTORY_KEY)) || [];
-    let activeLineId = allLines[0]?.id || "";
-    let currentSortMode = 'burn';
-
-    let tgSettings = JSON.parse(localStorage.getItem('pro_net_tg_settings')) || {
-        botToken: "8758932915:AAEt_RWVVzh7HBdk1naARW4UurodUPets-w", chatId: "5007105167"
-    };
-    let cloudSettings = JSON.parse(localStorage.getItem('pro_net_cloud_settings')) || { firebaseUrl: DEFAULT_FIREBASE_URL };
-    if (!cloudSettings.firebaseUrl) cloudSettings.firebaseUrl = DEFAULT_FIREBASE_URL;
-
-    function getActiveLine() { return allLines.find(l => l.id === activeLineId) || allLines[0] || null; }
-    function toggleSortBar() { document.getElementById('sortSelectorBar').classList.toggle('active'); }
-
-    function changeSortMode(mode) {
-        currentSortMode = mode;
-        ['burn', 'gb', 'date'].forEach(m => document.getElementById(`tab-${m}`)?.classList.toggle('active', m === mode));
-        const labels = { 'burn': 'الأعلى سحباً', 'gb': 'قرب انتهاء الجيجات', 'date': 'قرب انتهاء التاريخ' };
-        document.getElementById('sortModeLabel').innerText = labels[mode];
-        sortLinesDynamically();
-        persistData(false);
-        buildTableStructure();
-        renderStaticDetails();
-    }
-
-    function sortLinesDynamically() {
-        if (currentSortMode === 'burn') allLines.sort((a, b) => (Number(b.dailyManual) || 0) - (Number(a.dailyManual) || 0));
-        else if (currentSortMode === 'gb') allLines.sort((a, b) => getCurrentLiveBalance(a) - getCurrentLiveBalance(b));
-        else if (currentSortMode === 'date') allLines.sort((a, b) => calculateRemainingDays(a.expiryDate) - calculateRemainingDays(b.expiryDate));
-    }
-
-    function syncToCloud() {
-        if (!isMasterAdmin) return;
-        const fireUrl = (cloudSettings.firebaseUrl || DEFAULT_FIREBASE_URL).trim().replace(/\/$/, "");
-        const payload = allLines.map(l => ({ ...l, baseBalance: Number(getCurrentLiveBalance(l).toFixed(3)), lastSyncTime: Date.now() }));
-        fetch(`${fireUrl}/net_tracker_data.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).catch(()=>{});
-        fetch(`${fireUrl}/net_tracker_history.json`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(globalHistory) }).catch(()=>{});
-    }
-
-    function syncFromCloud() {
-        const fireUrl = (cloudSettings.firebaseUrl || DEFAULT_FIREBASE_URL).trim().replace(/\/$/, "");
-        fetch(`${fireUrl}/net_tracker_data.json?nocache=` + Date.now())
-            .then(res => res.json())
-            .then(data => {
-                if (data && (Array.isArray(data) || typeof data === 'object')) {
-                    const list = Array.isArray(data) ? data : Object.values(data);
-                    const valid = list.filter(l => l && l.name);
-                    if (valid.length > 0 && JSON.stringify(valid) !== JSON.stringify(allLines)) {
-                        allLines = valid.map(l => ({
-                            ...l, baseBalance: Number(l.baseBalance) || 0, dailyManual: Number(l.dailyManual) || 5,
-                            monthlyPackage: Number(l.monthlyPackage) || 700, alertGB: Number(l.alertGB) || 50,
-                            alertDays: Number(l.alertDays) || 5, lastSyncTime: Number(l.lastSyncTime) || Date.now(), isPaid: Boolean(l.isPaid)
-                        }));
-                        if (!allLines.some(l => l.id === activeLineId)) activeLineId = allLines[0].id;
-                        sortLinesDynamically();
-                        localStorage.setItem(PRIMARY_STORAGE_KEY, JSON.stringify(allLines));
-                        buildTableStructure();
-                        renderStaticDetails();
-                    }
-                }
-            }).catch(()=>{});
-    }
-
-    function persistData(uploadToCloud = false) {
-        localStorage.setItem(PRIMARY_STORAGE_KEY, JSON.stringify(allLines));
-        localStorage.setItem(GLOBAL_HISTORY_KEY, JSON.stringify(globalHistory));
-        if (uploadToCloud) syncToCloud();
-    }
-
-    function copyBackupToClipboard() {
-        const dataJson = JSON.stringify({ lines: allLines, history: globalHistory }, null, 2);
-        document.getElementById('backupDataArea').value = dataJson;
-        if (navigator.clipboard) navigator.clipboard.writeText(dataJson);
-        showToast("✅ تم نسخ كود البيانات!");
-    }
-
-    function applyRestoreFromInput() {
-        if (!isMasterAdmin) return alert("عفواً، للأدمن فقط.");
-        const content = document.getElementById('backupDataArea').value.trim();
-        if (!content) return alert("الصق الكود أولاً.");
-        try {
-            const parsed = JSON.parse(content);
-            allLines = parsed.lines || parsed;
-            if (parsed.history) globalHistory = parsed.history;
-            activeLineId = allLines[0].id;
-            persistData(true); buildTableStructure(); renderStaticDetails(); closeSettingsModal();
-            showToast("✅ تم الاسترجاع بنجاح!");
-        } catch (e) { alert("كود غير صالح."); }
-    }
-
-    function saveCloudSettings() {
-        if (!isMasterAdmin) return alert("للأدمن فقط.");
-        cloudSettings.firebaseUrl = document.getElementById('firebaseUrlInput').value.trim() || DEFAULT_FIREBASE_URL;
-        localStorage.setItem('pro_net_cloud_settings', JSON.stringify(cloudSettings));
-        showToast("✅ تم الحفظ!"); syncToCloud();
-    }
-
-    function saveTelegramSettings() {
-        tgSettings.botToken = document.getElementById('tgBotTokenInput').value.trim();
-        tgSettings.chatId = document.getElementById('tgChatIdInput').value.trim();
-        localStorage.setItem('pro_net_tg_settings', JSON.stringify(tgSettings));
-        showToast("تم حفظ إعدادات تيليجرام");
-    }
-
-    function sendTelegramAlert(message) {
-        if (!tgSettings.botToken || !tgSettings.chatId) return;
-        fetch(`https://api.telegram.org/bot${tgSettings.botToken}/sendMessage?chat_id=${encodeURIComponent(tgSettings.chatId)}&text=${encodeURIComponent(message)}&parse_mode=HTML`, { mode: 'no-cors' }).catch(()=>{});
-    }
-
-    function testTelegramMessage() {
-        saveTelegramSettings();
-        sendTelegramAlert(`🔔 <b>رسالة اختبار من التطبيق</b>\nالربط سليم وجاهز للتنبيهات.`);
-        sendNativeNotification("🔔 اختبار الإشعارات", "إشعارات الأندرويد الأصلية تعمل بنجاح!");
-        showToast("تم الإرسال لتيليجرام والهاتف");
-    }
-
-    function triggerEarlyRenewal() {
-        if (!isMasterAdmin) return alert("للأدمن فقط.");
-        const line = getActiveLine(); if (!line) return;
-        const pkgSize = Number(line.monthlyPackage) || 0;
-        const newTotal = Number((getCurrentLiveBalance(line) + pkgSize).toFixed(3));
-        const newExpiry = getOffsetDate(30);
-        if (!confirm(`تجديد مبكر للخط (${line.name})؟\n• الإجمالي الجديد: ${newTotal.toFixed(2)} GB\n• الانتهاء: ${newExpiry}`)) return;
-        line.baseBalance = newTotal; line.lastSyncTime = Date.now(); line.expiryDate = newExpiry; line.isPaid = false;
-        delete sentAlertsMap[`gb_${line.id}`]; delete sentAlertsMap[`days_${line.id}`];
-        localStorage.setItem(SENT_ALERTS_KEY, JSON.stringify(sentAlertsMap));
-        logGlobalActivity({ type: 'renewal', title: 'تجديد مبكر للباقة', lineId: line.id, lineName: line.name, amount: pkgSize, desc: `الانتهاء: ${newExpiry}` });
-        sortLinesDynamically(); persistData(true); buildTableStructure(); renderStaticDetails();
-        showToast(`✅ تم التجديد المبكر`);
-    }
-
-    function togglePaymentStatus() {
-        if (!isMasterAdmin) return alert("للأدمن فقط.");
-        const line = getActiveLine(); if (!line) return;
-        line.isPaid = !line.isPaid;
-        if (line.isPaid) {
-            delete sentAlertsMap[`days_${line.id}`];
-            logGlobalActivity({ type: 'payment', title: 'دفع اشتراك الباقة', lineId: line.id, lineName: line.name, amount: line.monthlyPackage, desc: 'تم تسجيل الدفع' });
-        }
-        localStorage.setItem(SENT_ALERTS_KEY, JSON.stringify(sentAlertsMap));
-        persistData(true); checkAutoRenewalForLine(line); buildTableStructure(); renderStaticDetails();
-        showToast(line.isPaid ? "تم تفعيل الدفع" : "تم إلغاء الدفع");
-    }
-
-    function getCurrentLiveBalance(line) {
-        if (!line.dailyManual || line.dailyManual <= 0) return Number(line.baseBalance) || 0;
-        const elapsed = (Date.now() - (line.lastSyncTime || Date.now())) / 1000;
-        return Math.max(0, Number(line.baseBalance) - (elapsed * (Number(line.dailyManual) / SECONDS_IN_DAY)));
-    }
-
-    function stepDailyRate(amount) {
-        if (!isMasterAdmin) return alert("للأدمن فقط.");
-        const line = getActiveLine(); if (!line) return;
-        line.baseBalance = getCurrentLiveBalance(line); line.lastSyncTime = Date.now();
-        line.dailyManual = Math.max(0.1, Number(((Number(line.dailyManual) || 5) + amount).toFixed(1)));
-        sortLinesDynamically(); persistData(true); buildTableStructure(); renderStaticDetails();
-        showToast(`السحب اليومي: ${line.dailyManual} GB/يوم`);
-    }
-
-    function promptEditDailyRate() {
-        if (!isMasterAdmin) return alert("للأدمن فقط.");
-        const line = getActiveLine(); if (!line) return;
-        const val = prompt("أدخل معدل السحب اليومي (GB/يوم):", line.dailyManual || 5);
-        if (val !== null && !isNaN(val) && Number(val) > 0) {
-            line.baseBalance = getCurrentLiveBalance(line); line.lastSyncTime = Date.now();
-            line.dailyManual = Number(parseFloat(val).toFixed(2));
-            sortLinesDynamically(); persistData(true); buildTableStructure(); renderStaticDetails();
-        }
-    }
-
-    function calculateRemainingDays(targetDate) {
-        if (!targetDate) return 0;
-        const parts = targetDate.split('-'); if (parts.length !== 3) return 0;
-        const exp = new Date(parts[0], parts[1] - 1, parts[2]);
-        const now = new Date();
-        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        return Math.max(0, Math.round((exp - today) / (1000 * 60 * 60 * 24)));
-    }
-
-    function logGlobalActivity({ type, title, lineId, lineName, amount, desc }) {
-        globalHistory.unshift({
-            id: `act_${Date.now()}`, timestamp: Date.now(), type, title, lineId, lineName, amount, desc,
-            date: new Date().toLocaleDateString('ar-EG', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
-        });
-        if (globalHistory.length > 200) globalHistory = globalHistory.slice(0, 200);
-    }
-
-    function checkAutoRenewalForLine(line) {
-        if (calculateRemainingDays(line.expiryDate) <= 0 && line.isPaid) {
-            line.baseBalance = Number((getCurrentLiveBalance(line) + Number(line.monthlyPackage)).toFixed(3));
-            line.lastSyncTime = Date.now();
-            const parts = line.expiryDate.split('-');
-            const expDateObj = new Date(parts[0], parts[1] - 1, parts[2]);
-            expDateObj.setMonth(expDateObj.getMonth() + 1);
-            line.expiryDate = `${expDateObj.getFullYear()}-${String(expDateObj.getMonth() + 1).padStart(2, '0')}-${String(expDateObj.getDate()).padStart(2, '0')}`;
-            line.isPaid = false;
-            logGlobalActivity({ type: 'renewal', title: 'تجديد الباقة الشهرية', lineId: line.id, lineName: line.name, amount: line.monthlyPackage, desc: `التاريخ: ${line.expiryDate}` });
-            persistData(true); buildTableStructure(); renderStaticDetails();
-        }
-    }
-
-    function checkLiveAlertsSystem() {
-        const breachedLines = [];
-        allLines.forEach((line) => {
-            const liveBal = getCurrentLiveBalance(line);
-            const daysLeft = calculateRemainingDays(line.expiryDate);
-            const isGbBreach = liveBal <= (Number(line.alertGB) || 0);
-            const isDaysBreach = (!line.isPaid) && (daysLeft <= (Number(line.alertDays) || 0));
-            if (!isGbBreach && sentAlertsMap[`gb_${line.id}`]) delete sentAlertsMap[`gb_${line.id}`];
-            if (!isDaysBreach && sentAlertsMap[`days_${line.id}`]) delete sentAlertsMap[`days_${line.id}`];
-            if (isGbBreach || isDaysBreach) {
-                breachedLines.push({ id: line.id, line, balance: liveBal, daysLeft, isGbBreach, isDaysBreach });
-                if (canSendLiveAlerts) {
-                    let needsAlert = false; let alertDetails = [];
-                    if (isGbBreach && !sentAlertsMap[`gb_${line.id}`]) {
-                        alertDetails.push(`⚠️ رصيد منخفض: <b>${liveBal.toFixed(2)} GB</b>`);
-                        sentAlertsMap[`gb_${line.id}`] = Date.now(); needsAlert = true;
-                        sendNativeNotification(`⚠️ رصيد منخفض: ${line.name}`, `المتبقي: ${liveBal.toFixed(2)} GB (الحد: ${line.alertGB} GB)`);
-                    }
-                    if (isDaysBreach && !sentAlertsMap[`days_${line.id}`]) {
-                        alertDetails.push(`⏳ موعد الفاتورة: باقي <b>${daysLeft} يوم</b>`);
-                        sentAlertsMap[`days_${line.id}`] = Date.now(); needsAlert = true;
-                        sendNativeNotification(`⏳ موعد الفاتورة: ${line.name}`, `باقي ${daysLeft} يوم ولم يتم دفع الاشتراك`);
-                    }
-                    if (needsAlert) {
-                        sendTelegramAlert(`🚨 <b>تنبيه استهلاك!</b>\nالخط: <b>${line.name}</b>\n${alertDetails.join('\n')}`);
-                        localStorage.setItem(SENT_ALERTS_KEY, JSON.stringify(sentAlertsMap));
-                    }
-                }
-            }
-        });
-        const alertHub = document.getElementById('alertHubSection');
-        const alertContainer = document.getElementById('alertLinesContainer');
-        if (breachedLines.length > 0) {
-            alertHub.classList.add('active');
-            document.getElementById('alertHubCount').innerText = `${breachedLines.length} خطوط`;
-            alertContainer.innerHTML = breachedLines.map(item => `
-                <div class="alert-line-item" onclick="onSwitchLine('${item.id}')">
-                    <div style="font-weight:700; font-size:13px;">${item.line.name}</div>
-                    <div style="display:flex; gap:6px;">
-                        ${item.isGbBreach ? `<span class="alert-tag gb">رصيد (${item.balance.toFixed(1)})</span>` : ''}
-                        ${item.isDaysBreach ? `<span class="alert-tag days">باقي ${item.daysLeft} يوم</span>` : ''}
-                    </div>
-                </div>`).join('');
-        } else alertHub.classList.remove('active');
+    function openSearchModal() { document.getElementById("searchLinesModalOverlay").classList.add("active"); renderQuickSearchResults(""); }
+    function closeSearchModal() { document.getElementById("searchLinesModalOverlay").classList.remove("active"); }
+    function renderQuickSearchResults(q) {
+        const term = (q || "").trim().toLowerCase();
+        const box = document.getElementById("quickSearchResultsList");
+        const list = state.lines.map((l, idx) => ({ l, idx })).filter(({ l }) => !term || `${l.name || ""} ${l.address || ""} ${l.weServiceNumber || ""}`.toLowerCase().includes(term));
+        box.innerHTML = list.map(({ l, idx }) => `<div class="history-item" style="cursor:pointer" onclick="selectLine(${idx})"><span><strong>${l.name || l.weServiceNumber}</strong><br><small style="color:var(--text-secondary)">${l.address || ""}</small></span><span class="mono">${getLiveBalance(l).toFixed(1)} GB</span></div>`).join("");
     }
 
     function openHistoryModal() {
-        const select = document.getElementById('historyFilterSelect');
-        select.innerHTML = `<option value="ALL">كل الحركات (${globalHistory.length})</option>` + allLines.map(l => `<option value="${l.id}">${l.name}</option>`).join('');
-        renderGlobalHistoryList('ALL');
-        document.getElementById('historyModalOverlay').classList.add('active');
+        const sel = document.getElementById("historyFilterSelect");
+        const names = [...new Set(state.history.map(h => h.lineName).filter(Boolean))];
+        sel.innerHTML = `<option value="">كل الخطوط</option>` + names.map(n => `<option value="${n}">${n}</option>`).join("");
+        renderGlobalHistoryList("");
+        document.getElementById("historyModalOverlay").classList.add("active");
     }
-    function closeHistoryModal() { document.getElementById('historyModalOverlay').classList.remove('active'); }
-
-    function renderGlobalHistoryList(filterLineId = 'ALL') {
-        const container = document.getElementById('historyListContainer');
-        const list = (filterLineId === 'ALL') ? globalHistory : globalHistory.filter(h => h.lineId === filterLineId);
-        container.innerHTML = (!list || list.length === 0)
-            ? `<div style="text-align: center; color: var(--text-secondary); padding: 20px;">لا توجد حركات.</div>`
-            : list.map(item => `<div class="history-item ${item.type}"><div><div style="font-size: 13px; font-weight: 800; color: #38bdf8;">${item.title} [${item.lineName}]</div><div style="font-size: 11px; color: var(--text-secondary);">${item.date}</div></div><div class="mono" style="font-size: 13px; font-weight: 800;">${item.amount ? '+' + item.amount + ' GB' : 'تم الدفع'}</div></div>`).join('');
+    function closeHistoryModal() { document.getElementById("historyModalOverlay").classList.remove("active"); }
+    function renderGlobalHistoryList(filterName) {
+        const list = state.history.filter(h => !filterName || h.lineName === filterName);
+        document.getElementById("historyListContainer").innerHTML = list.length ? list.map(h => `<div class="history-item ${h.type || ""}"><div><strong>${h.lineName}</strong><div style="font-size:11.5px;color:var(--text-secondary)">${h.note}</div></div><small class="mono">${h.time}</small></div>`).join("") : `<div class="history-item"><span>السجل فارغ</span></div>`;
     }
-
-    function clearAllHistory() {
-        if (!isMasterAdmin) return alert("للأدمن فقط.");
-        if (confirm("مسح السجل بالكامل؟")) { globalHistory = []; persistData(true); renderGlobalHistoryList('ALL'); showToast("تم المسح"); }
-    }
+    function clearAllHistory() { state.history = []; localStorage.removeItem("we_history_log"); renderGlobalHistoryList(""); showToast("تم مسح السجل"); }
 
     function openSettingsModal() {
-        document.getElementById('tgBotTokenInput').value = tgSettings.botToken || "";
-        document.getElementById('tgChatIdInput').value = tgSettings.chatId || "";
-        document.getElementById('firebaseUrlInput').value = cloudSettings.firebaseUrl || DEFAULT_FIREBASE_URL;
-        updateRoleUI();
-        document.getElementById('settingsModalOverlay').classList.add('active');
+        document.getElementById("adminToggleCheckbox").checked = state.isAdmin;
+        document.getElementById("firebaseUrlInput").value = state.dbUrl;
+        document.getElementById("tgBotTokenInput").value = localStorage.getItem("we_tg_token") || "";
+        document.getElementById("tgChatIdInput").value = localStorage.getItem("we_tg_chat") || "";
+        document.getElementById("backupDataArea").value = JSON.stringify(state.lines);
+        document.getElementById("settingsModalOverlay").classList.add("active");
     }
-    function closeSettingsModal() { document.getElementById('settingsModalOverlay').classList.remove('active'); }
+    function closeSettingsModal() { document.getElementById("settingsModalOverlay").classList.remove("active"); }
+    function toggleAdminPermission(v) { state.isAdmin = v; localStorage.setItem("we_is_admin", String(v)); renderAll(); }
+    function saveCloudSettings() {
+        const u = document.getElementById("firebaseUrlInput").value.trim().replace(/\/+$/, "");
+        if (!u) return;
+        state.dbUrl = u;
+        localStorage.setItem("we_db_url", u);
+        fetchFirebaseData();
+        showToast("تم حفظ رابط السحابة");
+    }
+    function copyBackupToClipboard() { navigator.clipboard?.writeText(document.getElementById("backupDataArea").value); showToast("تم النسخ"); }
+    async function applyRestoreFromInput() {
+        try {
+            const arr = JSON.parse(document.getElementById("backupDataArea").value);
+            if (!Array.isArray(arr)) return;
+            await fetch(`${state.dbUrl}/net_tracker_data.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(arr) });
+            await fetchFirebaseData();
+            showToast("تمت الاستعادة");
+        } catch (e) { showToast("JSON غير صالح"); }
+    }
+    function saveTelegramSettings() {
+        localStorage.setItem("we_tg_token", document.getElementById("tgBotTokenInput").value.trim());
+        localStorage.setItem("we_tg_chat", document.getElementById("tgChatIdInput").value.trim());
+        showToast("تم حفظ إعدادات تيليجرام");
+    }
+    async function testTelegramMessage() {
+        const t = localStorage.getItem("we_tg_token") || "";
+        const c = localStorage.getItem("we_tg_chat") || "";
+        if (!t || !c) return showToast("أدخل التوكن والـ Chat ID أولاً");
+        await fetch(`https://api.telegram.org/bot${t}/sendMessage?chat_id=${c}&text=${encodeURIComponent("اختبار اتصال MegaNetTracker")}`);
+        showToast("تم إرسال رسالة الاختبار");
+    }
 
     function openExtraQuotaModal() {
-        if (!isMasterAdmin) return alert("للأدمن فقط.");
-        const line = getActiveLine(); if (!line) return;
-        document.getElementById('extraModalSubtitle').innerText = `إضافة كوتة إلى: ${line.name}`;
-        document.getElementById('extraQuotaModalOverlay').classList.add('active');
+        const l = state.lines[state.selectedIndex];
+        if (!l) return;
+        document.getElementById("extraModalSubtitle").textContent = `للخط: ${l.name || l.weServiceNumber}`;
+        document.getElementById("extraQuotaModalOverlay").classList.add("active");
     }
-    function closeExtraQuotaModal() { document.getElementById('extraQuotaModalOverlay').classList.remove('active'); }
-
-    function applyQuickExtraQuota(e) {
+    function closeExtraQuotaModal() { document.getElementById("extraQuotaModalOverlay").classList.remove("active"); }
+    async function applyQuickExtraQuota(e) {
         e.preventDefault();
-        const line = getActiveLine();
-        const addedGB = parseFloat(document.getElementById('quickExtraInput').value) || 0;
-        if (addedGB <= 0) return alert("أدخل رقماً صحيحاً.");
-        line.baseBalance = Number((getCurrentLiveBalance(line) + addedGB).toFixed(3));
-        line.lastSyncTime = Date.now();
-        delete sentAlertsMap[`gb_${line.id}`];
-        localStorage.setItem(SENT_ALERTS_KEY, JSON.stringify(sentAlertsMap));
-        logGlobalActivity({ type: 'extra', title: 'شحن كوتة إضافية', lineId: line.id, lineName: line.name, amount: addedGB, desc: `الرصيد: ${line.baseBalance.toFixed(2)} GB` });
-        persistData(true); closeExtraQuotaModal(); renderStaticDetails();
-        showToast(`تمت إضافة ${addedGB} GB`);
+        const l = state.lines[state.selectedIndex];
+        if (!l) return;
+        const addGb = Number(document.getElementById("quickExtraInput").value || 0);
+        const newBal = getLiveBalance(l) + addGb;
+        await patchLine(state.selectedIndex, { baseBalance: newBal, lastSyncTime: Date.now() });
+        addHistory("extra", l.name || l.weServiceNumber, `إضافة كوتة ${addGb} GB`);
+        closeExtraQuotaModal();
+        showToast("تمت إضافة الكوتة");
     }
 
-    function openEditModal() {
-        if (!isMasterAdmin) return alert("للأدمن فقط.");
-        const line = getActiveLine(); if (!line) return;
-        document.getElementById('formIndexKey').value = line.id;
-        document.getElementById('modalHeading').innerText = `تعديل: ${line.name}`;
-        document.getElementById('inputLineName').value = line.name;
-        document.getElementById('inputLineAddress').value = line.address || "";
-        document.getElementById('inputWeServiceNumber').value = line.weServiceNumber || "";
-        document.getElementById('inputLineNote').value = line.note || "";
-        document.getElementById('inputCurrentBalance').value = getCurrentLiveBalance(line).toFixed(2);
-        document.getElementById('inputDailyManual').value = line.dailyManual;
-        document.getElementById('inputMonthlyPackage').value = line.monthlyPackage;
-        document.getElementById('inputAlertGB').value = line.alertGB;
-        document.getElementById('inputAlertDays').value = line.alertDays;
-        document.getElementById('inputExpiryDate').value = line.expiryDate;
-        document.getElementById('appModalOverlay').classList.add('active');
+    async function triggerEarlyRenewal() {
+        const l = state.lines[state.selectedIndex];
+        if (!l) return;
+        const pkg = Number(l.monthlyPackage ?? 250);
+        const nextDate = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+        await patchLine(state.selectedIndex, { baseBalance: pkg, lastSyncTime: Date.now(), expiryDate: nextDate, isPaid: false });
+        addHistory("renewal", l.name || l.weServiceNumber, `تجديد مبكر (${pkg} GB)`);
+        showToast("تم التجديد المبكر");
+    }
+
+    async function togglePaymentStatus() {
+        const l = state.lines[state.selectedIndex];
+        if (!l) return;
+        const nextPaid = !Boolean(l.isPaid);
+        await patchLine(state.selectedIndex, { isPaid: nextPaid });
+        addHistory("payment", l.name || l.weServiceNumber, nextPaid ? "تأكيد دفع الاشتراك" : "إلغاء حالة الدفع");
+    }
+
+    function stepDailyRate(delta) {
+        const l = state.lines[state.selectedIndex];
+        if (!l) return;
+        const next = Math.max(0, Number(l.dailyManual ?? 0) + delta);
+        patchLine(state.selectedIndex, { dailyManual: next });
+    }
+
+    function promptEditDailyRate() {
+        const l = state.lines[state.selectedIndex];
+        if (!l) return;
+        const val = prompt("أدخل السحب اليومي (GB/يوم):", String(l.dailyManual ?? 0));
+        if (val !== null && !Number.isNaN(Number(val))) patchLine(state.selectedIndex, { dailyManual: Number(val) });
     }
 
     function openAddModal() {
-        if (!isMasterAdmin) return alert("للأدمن فقط.");
-        document.getElementById('formIndexKey').value = "-1";
-        document.getElementById('modalHeading').innerText = "إضافة خط جديد";
-        document.getElementById('lineDataForm').reset();
-        document.getElementById('inputCurrentBalance').value = 700;
-        document.getElementById('inputDailyManual').value = 5;
-        document.getElementById('inputMonthlyPackage').value = 700;
-        document.getElementById('inputAlertGB').value = 50;
-        document.getElementById('inputAlertDays').value = 5;
-        document.getElementById('inputExpiryDate').value = getOffsetDate(30);
-        document.getElementById('appModalOverlay').classList.add('active');
+        document.getElementById("modalHeading").textContent = "إضافة خط جديد";
+        document.getElementById("formIndexKey").value = "-1";
+        document.getElementById("lineDataForm").reset();
+        document.getElementById("appModalOverlay").classList.add("active");
     }
-    function closeModal() { document.getElementById('appModalOverlay').classList.remove('active'); }
 
-    function saveLineData(e) {
+    function openEditModal() {
+        const l = state.lines[state.selectedIndex];
+        if (!l) return;
+        document.getElementById("modalHeading").textContent = "تعديل بيانات الخط";
+        document.getElementById("formIndexKey").value = String(state.selectedIndex);
+        document.getElementById("inputLineName").value = l.name || "";
+        document.getElementById("inputLineAddress").value = l.address || "";
+        document.getElementById("inputWeServiceNumber").value = l.weServiceNumber || "";
+        document.getElementById("inputLineNote").value = l.note || "";
+        document.getElementById("inputCurrentBalance").value = getLiveBalance(l).toFixed(2);
+        document.getElementById("inputDailyManual").value = l.dailyManual ?? 0;
+        document.getElementById("inputMonthlyPackage").value = l.monthlyPackage ?? 250;
+        document.getElementById("inputAlertGB").value = l.alertGB ?? 15;
+        document.getElementById("inputAlertDays").value = l.alertDays ?? 5;
+        document.getElementById("inputExpiryDate").value = l.expiryDate || "";
+        document.getElementById("appModalOverlay").classList.add("active");
+    }
+
+    function closeModal() { document.getElementById("appModalOverlay").classList.remove("active"); }
+
+    async function saveLineData(e) {
         e.preventDefault();
-        const editId = document.getElementById('formIndexKey').value;
-        const enteredBalance = parseFloat(document.getElementById('inputCurrentBalance').value);
-        if (editId !== "-1") {
-            const line = allLines.find(l => l.id === editId);
-            if (line) {
-                line.name = document.getElementById('inputLineName').value.trim();
-                line.address = document.getElementById('inputLineAddress').value.trim();
-                line.weServiceNumber = document.getElementById('inputWeServiceNumber').value.trim();
-                line.note = document.getElementById('inputLineNote').value.trim();
-                line.baseBalance = enteredBalance;
-                line.dailyManual = parseFloat(document.getElementById('inputDailyManual').value);
-                line.monthlyPackage = parseFloat(document.getElementById('inputMonthlyPackage').value);
-                line.alertGB = parseFloat(document.getElementById('inputAlertGB').value);
-                line.alertDays = parseInt(document.getElementById('inputAlertDays').value);
-                line.expiryDate = document.getElementById('inputExpiryDate').value;
-                line.lastSyncTime = Date.now();
-            }
+        const idx = Number(document.getElementById("formIndexKey").value);
+        const payload = {
+            name: document.getElementById("inputLineName").value.trim(),
+            address: document.getElementById("inputLineAddress").value.trim(),
+            weServiceNumber: document.getElementById("inputWeServiceNumber").value.trim(),
+            note: document.getElementById("inputLineNote").value.trim(),
+            baseBalance: Number(document.getElementById("inputCurrentBalance").value),
+            dailyManual: Number(document.getElementById("inputDailyManual").value),
+            monthlyPackage: Number(document.getElementById("inputMonthlyPackage").value),
+            alertGB: Number(document.getElementById("inputAlertGB").value),
+            alertDays: Number(document.getElementById("inputAlertDays").value),
+            expiryDate: document.getElementById("inputExpiryDate").value,
+            lastSyncTime: Date.now()
+        };
+        if (idx >= 0) {
+            await patchLine(idx, payload);
         } else {
-            const newLine = {
-                id: `line_${Date.now()}`, name: document.getElementById('inputLineName').value.trim(),
-                address: document.getElementById('inputLineAddress').value.trim(), weServiceNumber: document.getElementById('inputWeServiceNumber').value.trim(),
-                note: document.getElementById('inputLineNote').value.trim(), baseBalance: enteredBalance,
-                dailyManual: parseFloat(document.getElementById('inputDailyManual').value), monthlyPackage: parseFloat(document.getElementById('inputMonthlyPackage').value),
-                alertGB: parseFloat(document.getElementById('inputAlertGB').value), alertDays: parseInt(document.getElementById('inputAlertDays').value),
-                expiryDate: document.getElementById('inputExpiryDate').value, lastSyncTime: Date.now(), isPaid: false
-            };
-            allLines.push(newLine); activeLineId = newLine.id;
+            await fetch(`${state.dbUrl}/net_tracker_data.json`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+            await fetchFirebaseData();
         }
-        sortLinesDynamically(); persistData(true); closeModal(); buildTableStructure(); renderStaticDetails();
-        showToast("✅ تم الحفظ بنجاح");
+        closeModal();
+        showToast("تم حفظ بيانات الخط");
     }
 
-    function buildTableStructure() {
-        const tbody = document.getElementById('allLinesTableBody');
-        tbody.innerHTML = allLines.map(line => {
-            const daysLeft = calculateRemainingDays(line.expiryDate);
-            const liveBal = getCurrentLiveBalance(line);
-            const isGbBreach = liveBal <= (Number(line.alertGB) || 0);
-            const isDaysBreach = (!line.isPaid) && (daysLeft <= (Number(line.alertDays) || 0));
-            const isBreached = isGbBreach || isDaysBreach;
-            return `<tr onclick="onSwitchLine('${line.id}')">
-                <td><strong>${line.name}</strong></td>
-                <td style="color: var(--accent); font-weight: 700;">${line.address || line.note || '—'}</td>
-                <td class="mono" id="tableBal-${line.id}" style="color: ${isGbBreach ? '#f87171' : '#34d399'}; font-weight: 700;">${liveBal.toFixed(3)}</td>
-                <td class="mono" style="color: var(--accent); font-weight: 700;">${line.dailyManual}</td>
-                <td class="mono" style="color: ${isDaysBreach ? '#f87171' : '#f8fafc'}; font-weight: 700;">${daysLeft} يوم</td>
-                <td><span class="status-pill ${line.isPaid ? 'safe' : 'paid-pending'}">${line.isPaid ? 'مدفوع' : 'غير مدفوع'}</span></td>
-                <td><span class="status-pill ${isBreached ? 'danger' : 'safe'}">${isBreached ? '⚠️ تنبيه' : 'مستقر'}</span></td>
-            </tr>`;
-        }).join('');
+    async function onDeleteLine() {
+        const key = state.keys[state.selectedIndex];
+        if (!key || !confirm("حذف الخط الحالي؟")) return;
+        await fetch(`${state.dbUrl}/net_tracker_data/${key}.json`, { method: "DELETE" });
+        await fetchFirebaseData();
+        showToast("تم حذف الخط");
     }
 
-    function tickLiveStats() {
-        if (allLines.length === 0) return;
-        allLines.forEach(l => checkAutoRenewalForLine(l));
-        const line = getActiveLine();
-        if (line) {
-            const liveBalance = getCurrentLiveBalance(line);
-            document.getElementById('liveBalanceDisplay').innerText = liveBalance.toFixed(3);
-            const totalCap = Math.max(Number(line.monthlyPackage) || 700, liveBalance);
-            const percent = Math.min(100, Math.max(0, (liveBalance / totalCap) * 100));
-            document.getElementById('percentageText').innerText = `${percent.toFixed(2)}%`;
-            document.getElementById('progressFillBar').style.width = `${percent}%`;
-        }
-        checkLiveAlertsSystem();
-        allLines.forEach(item => {
-            const cell = document.getElementById(`tableBal-${item.id}`);
-            if (cell) cell.innerText = getCurrentLiveBalance(item).toFixed(3);
-        });
-    }
-
-    function renderStaticDetails() {
-        const line = getActiveLine(); if (!line) return;
-        const daysLeft = calculateRemainingDays(line.expiryDate);
-        document.getElementById('headerTitle').innerText = line.name;
-        document.getElementById('heroCardAddressText').innerText = line.address || line.note || "العنوان";
-        document.getElementById('totalLinesCounter').innerText = allLines.length;
-        const daysBadge = document.getElementById('daysBadge');
-        daysBadge.innerText = `باقي ${daysLeft} يوم`;
-        daysBadge.style.color = (line.isPaid || daysLeft > line.alertDays) ? '#34d399' : '#f87171';
-        const payBtn = document.getElementById('paySubscriptionBtn');
-        payBtn.classList.toggle('paid', line.isPaid);
-        document.getElementById('payBtnLabel').innerText = line.isPaid ? "تم الدفع بنجاح" : "دفع الاشتراك";
-        document.getElementById('paymentStatusBadge').style.display = line.isPaid ? "inline-flex" : "none";
-        document.getElementById('monthlyTotalDisplay').innerText = `الباقة: ${line.monthlyPackage} GB`;
-        document.getElementById('dailyBurnDisplay').innerText = `السحب: ${line.dailyManual} GB/يوم`;
-        document.getElementById('alertGBDisplay').innerText = `حد الجيجات: ${line.alertGB} GB`;
-        document.getElementById('alertDaysDisplay').innerText = `حد الأيام: ${line.alertDays} أيام`;
-        document.getElementById('expiryDateDisplay').innerText = `الانتهاء: ${line.expiryDate}`;
-        document.getElementById('searchTriggerLabel').innerText = (line.weServiceNumber || line.name) + (line.address ? ` [${line.address}]` : '');
-        document.getElementById('heroLineBadge').innerText = line.weServiceNumber || line.name || "------";
-        updateRoleUI(); tickLiveStats();
-    }
-
-    function openSearchModal() {
-        document.getElementById('searchLinesModalOverlay').classList.add('active');
-        const input = document.getElementById('linesSearchQuickInput');
-        input.value = ''; renderQuickSearchResults('');
-        setTimeout(() => input.focus(), 50);
-    }
-    function closeSearchModal() { document.getElementById('searchLinesModalOverlay').classList.remove('active'); }
-
-    function renderQuickSearchResults(query) {
-        const q = (query || '').trim().toLowerCase();
-        const matched = allLines.filter(l => !q || l.name.toLowerCase().includes(q) || (l.address && l.address.toLowerCase().includes(q)));
-        document.getElementById('quickSearchResultsList').innerHTML = matched.map(m => `
-            <div class="history-item" onclick="selectLineFromSearch('${m.id}')" style="cursor: pointer;">
-                <div><strong>${m.name}</strong> ${m.address ? `[${m.address}]` : ''}</div>
-                <div class="mono" style="color:var(--accent);">${getCurrentLiveBalance(m).toFixed(1)} GB</div>
-            </div>`).join('');
-    }
-
-    function selectLineFromSearch(lineId) { closeSearchModal(); onSwitchLine(lineId); }
-    function onSwitchLine(lineId) { activeLineId = lineId; renderStaticDetails(); }
-
-    function onDeleteLine() {
-        if (!isMasterAdmin) return alert("للأدمن فقط.");
-        if (allLines.length <= 1) return alert("لا يمكن حذف الخط الأخير.");
-        const line = getActiveLine();
-        if (confirm(`حذف الخط (${line.name})؟`)) {
-            allLines = allLines.filter(l => l.id !== line.id); activeLineId = allLines[0].id;
-            persistData(true); buildTableStructure(); renderStaticDetails(); showToast("تم الحذف");
-        }
-    }
-
-    buildTableStructure();
-    renderStaticDetails();
-    setInterval(tickLiveStats, 1000);
-    syncFromCloud();
-    setInterval(syncFromCloud, 4000);
+    fetchFirebaseData();
+    setInterval(() => renderHero(), 1000);
 </script>
 </body>
 </html>
