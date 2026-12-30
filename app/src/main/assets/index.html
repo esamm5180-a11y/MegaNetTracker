@@ -38,7 +38,7 @@
             padding: 14px;
             min-height: 100vh;
         }
-        .app-container { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+        .app-container { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; padding-bottom: 240px; }
         .screen { display: none; flex-direction: column; gap: 12px; }
         .screen.active { display: flex; }
 
@@ -76,6 +76,35 @@
         .count-chip {
             background: var(--surface-inner); border: 1px solid var(--border);
             padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; color: var(--accent);
+        }
+
+        .search-results {
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: -4px;
+        }
+        .search-results.active { display: flex; }
+        .search-result-row {
+            background: var(--surface-card);
+            border: 1.5px solid var(--border);
+            border-radius: 14px;
+            padding: 11px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            cursor: pointer;
+        }
+        .search-result-row:active { transform: scale(0.99); }
+        .search-result-main { font-size: 14px; font-weight: 900; }
+        .search-result-sub {
+            font-size: 12px;
+            color: var(--text-secondary);
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 2px;
         }
 
         .sync-panel {
@@ -139,10 +168,7 @@
         .alert-num { font-size: 12px; color: var(--text-secondary); text-align: right; }
 
         /* شاشة الإعدادات والتحكم */
-        .back-bar {
-            display: flex; align-items: center; justify-content: space-between;
-            padding: 6px 2px;
-        }
+        .back-bar { display: flex; align-items: center; justify-content: space-between; padding: 6px 2px; }
         .btn-back {
             background: transparent; border: none; color: var(--text-primary);
             font-size: 14px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
@@ -167,11 +193,6 @@
         }
         .btn-ctrl.green { background: var(--accent-gradient); color: #041612; border: none; }
         .btn-ctrl.danger { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
-        .hero-box {
-            background: var(--surface-inner); border: 1.5px solid var(--border);
-            border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
-        }
-        .hero-meta { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
         .hero-bal { font-size: 28px; font-weight: 900; color: #fff; }
         .bar-bg { height: 8px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; }
         .bar-fill { height: 100%; background: var(--accent-gradient); }
@@ -228,6 +249,8 @@
             <input id="searchInput" type="search" placeholder="ابحث باسم الخط أو الرقم" oninput="renderHome()">
             <span class="count-chip mono" id="totalChip">0 خط</span>
         </div>
+
+        <div class="search-results" id="searchResults"></div>
 
         <div class="sync-panel">
             <button type="button" class="btn-sync-big" id="btnSyncNow" onclick="syncNow()">
@@ -314,7 +337,7 @@
         </section>
 
         <section class="ctrl-card">
-            <div class="hero-meta">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
                 <span class="badge-count" style="background:var(--success-bg);color:#34d399;border-color:rgba(16,185,129,0.35);">● مباشر بالثانية</span>
                 <div style="display:flex;gap:6px;align-items:center;">
                     <span class="count-chip mono" id="heroPhone">--</span>
@@ -412,6 +435,12 @@
         if (!l.expiryDate) return 999;
         return Math.ceil((new Date(l.expiryDate + "T23:59:59").getTime() - Date.now()) / 86400000);
     }
+    function formatShortExpiry(exp) {
+        if (!exp) return "--";
+        const parts = String(exp).split("-");
+        if (parts.length === 3) return `${parts[2]}/${parts[1]}`;
+        return exp;
+    }
     function logAction(name, note) {
         historyLog.unshift({ name, note, at: new Date().toLocaleString("ar-EG") });
         historyLog = historyLog.slice(0, 100);
@@ -437,8 +466,42 @@
         renderHome();
     }
 
+    function renderSearchResults(query) {
+        const box = document.getElementById("searchResults");
+        const q = (query || "").trim().toLowerCase();
+        if (!q) {
+            box.classList.remove("active");
+            box.innerHTML = "";
+            return;
+        }
+        const matches = lines
+            .map((l, idx) => ({ l, idx, bal: liveBalance(l) }))
+            .filter(({ l }) => `${l.name || ""} ${l.weServiceNumber || ""} ${l.address || ""}`.toLowerCase().includes(q));
+
+        box.classList.add("active");
+        if (!matches.length) {
+            box.innerHTML = `<div class="search-result-row"><span class="search-result-sub">لا يوجد خط مطابق</span></div>`;
+            return;
+        }
+        box.innerHTML = matches.slice(0, 8).map(({ l, idx, bal }) => `
+            <div class="search-result-row" onclick="selectedIdx=${idx}; openSettingsScreen();">
+                <div>
+                    <div class="search-result-main mono">${l.weServiceNumber || l.name || "خط"}</div>
+                    <div class="search-result-sub">
+                        <span>${l.name || ""}</span>
+                        <span class="mono">GB ${bal.toFixed(2)}</span>
+                        <span class="mono">ينتهي ${formatShortExpiry(l.expiryDate)}</span>
+                    </div>
+                </div>
+                <span class="pill-gb mono">${l.weServiceNumber || ""}</span>
+            </div>
+        `).join("");
+    }
+
     function renderHome() {
         const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+        renderSearchResults(q);
+
         const enriched = lines.map((l, idx) => ({
             l, idx, bal: liveBalance(l), days: daysLeft(l),
             gbA: Number(l.alertGB ?? 15), dayA: Number(l.alertDays ?? 5)
@@ -621,6 +684,10 @@
         else { await fetch(`${dbUrl}/net_tracker_data.json`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }); await fetchData(); }
         closeModal("lineModal"); toast("تم الحفظ");
     }
+
+    document.getElementById("searchInput").addEventListener("focus", (e) => {
+        setTimeout(() => e.target.scrollIntoView({ behavior: "smooth", block: "center" }), 250);
+    });
 
     fetchData();
     setInterval(renderSettings, 1000);
