@@ -34,7 +34,7 @@ class WeSyncService : Service() {
         const val EXTRA_FORCE_MANUAL = "force_manual"
         private const val PREFS_NAME = "WE_SYNC_PREFS"
         private const val KEY_LAST_SYNC_MS = "last_waslaa_sync_ms"
-        private const val SYNC_INTERVAL_MS = 1L * 60L * 60L * 1000L // كل ساعة
+        private const val SYNC_INTERVAL_MS = 30L * 60L * 1000L // كل 30 دقيقة
     }
 
     private var hiddenWebView: WebView? = null
@@ -46,6 +46,7 @@ class WeSyncService : Service() {
     private var firebaseObjectKeys = mutableListOf<String>()
     private var currentStage = "تحميل وصلة تك"
     private var isFinishing = false
+    private var isManualForce = false
 
     private val baseDbUrl = "https://my-net-tracker-default-rtdb.firebaseio.com"
     private val tgToken = "8758932915:AAEt_RWVVzh7HBdk1naARW4UurodUPets-w"
@@ -58,6 +59,8 @@ class WeSyncService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val forceManual = intent?.getBooleanExtra(EXTRA_FORCE_MANUAL, false) ?: false
+        isManualForce = forceManual
+
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val lastSyncMs = prefs.getLong(KEY_LAST_SYNC_MS, 0L)
         val now = System.currentTimeMillis()
@@ -114,7 +117,7 @@ class WeSyncService : Service() {
     private fun buildProgressNotification(text: String, progress: Int, max: Int) =
         NotificationCompat.Builder(this, MainActivity.CHANNEL_SYNC)
             .setSmallIcon(android.R.drawable.ic_popup_sync)
-            .setContentTitle("مزامنة وصلة تك (كل ساعة)")
+            .setContentTitle("مزامنة وصلة تك (كل 30 دقيقة)")
             .setContentText(text)
             .setProgress(max, progress, progress == 0)
             .setOngoing(true)
@@ -327,6 +330,7 @@ class WeSyncService : Service() {
 
         timeoutRunnable = Runnable {
             if (!isFinishing) {
+                isFinishing = true
                 finishSyncAndNotify()
             }
         }
@@ -455,6 +459,31 @@ class WeSyncService : Service() {
         }
     }
 
+    private fun pushReportToWebView(reportJsonStr: String) {
+        val activity = MainActivity.activeActivity ?: return
+        activity.runOnUiThread {
+            try {
+                val field = activity.javaClass.declaredFields.firstOrNull {
+                    WebView::class.java.isAssignableFrom(it.type)
+                } ?: return@runOnUiThread
+                field.isAccessible = true
+                val webView = field.get(activity) as? WebView ?: return@runOnUiThread
+                val escaped = JSONObject.quote(reportJsonStr)
+                webView.evaluateJavascript(
+                    """
+                    try {
+                        localStorage.setItem("LAST_REPORT_JSON", $escaped);
+                        if (typeof fetchData === "function") fetchData();
+                        if (typeof renderHome === "function") renderHome();
+                    } catch (_) {}
+                    """.trimIndent(),
+                    null
+                )
+            } catch (_: Exception) {
+            }
+        }
+    }
+
     private fun finishSyncAndNotify() {
         MainActivity.hideLiveBrowser()
         hiddenWebView?.destroy()
@@ -463,28 +492,41 @@ class WeSyncService : Service() {
         val completedAt = System.currentTimeMillis()
         val prefs = getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val updatedCount = updatedResults.length()
+        val formattedTime = SimpleDateFormat("yyyy-MM-dd hh:mm a", Locale.ENGLISH).format(Date(completedAt))
 
-        if (updatedCount > 0) {
-            prefs.edit().putLong(KEY_LAST_SYNC_MS, completedAt).apply()
+        if (updatedCount > 0 || isManualForce) {
+            if (updatedCount > 0) {
+                prefs.edit().putLong(KEY_LAST_SYNC_MS, completedAt).apply()
+            }
 
             val report = JSONObject().apply {
-                put("time", SimpleDateFormat("yyyy-MM-dd hh:mm a", Locale.ENGLISH).format(Date(completedAt)))
+                put("time", formattedTime)
+                put("updatedCount", updatedCount)
+                put("stage", currentStage)
                 put("updated", updatedResults)
             }
-            prefs.edit().putString("LAST_REPORT_JSON", report.toString()).apply()
+            val reportJsonStr = report.toString()
+            prefs.edit().putString("LAST_REPORT_JSON", reportJsonStr).apply()
+            pushReportToWebView(reportJsonStr)
 
-            val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-            val doneNotif = NotificationCompat.Builder(this, MainActivity.CHANNEL_ALERTS)
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle("✅ اكتملت مزامنة وصلة تك")
-                .setContentText("تم تحديث $updatedCount خط (التحديث القادم بعد ساعة)")
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setAutoCancel(true)
-                .build()
-            nm.notify(202, doneNotif)
+            if (updatedCount > 0) {
+                val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+                val doneNotif = NotificationCompat.Builder(this, MainActivity.CHANNEL_ALERTS)
+                    .setSmallIcon(android.R.drawable.ic_dialog_info)
+                    .setContentTitle("✅ اكتملت مزامنة وصلة تك")
+                    .setContentText("تم تحديث $updatedCount خط (التحديث القادم بعد 30 دقيقة)")
+                    .setPriority(NotificationCompat.PRIORITY_HIGH)
+                    .setAutoCancel(true)
+                    .build()
+                nm.notify(202, doneNotif)
+            }
 
             thread {
-                val tgMsg = "📊 <b>تقرير مزامنة وصلة تك (كل ساعة)</b>\n✅ تم تحديث: <b>$updatedCount</b> خط"
+                val tgMsg = if (updatedCount > 0) {
+                    "📊 <b>تقرير مزامنة وصلة تك (كل 30 دقيقة)</b>\n✅ تم تحديث: <b>$updatedCount</b> خط\n🕒 $formattedTime"
+                } else {
+                    "⚠️ <b>فحص وصلة تك (يدوي)</b>\nلم يتم استخراج خطوط جديدة (المرحلة: $currentStage)\n🕒 $formattedTime"
+                }
                 sendTelegram(tgMsg)
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 stopSelf()
