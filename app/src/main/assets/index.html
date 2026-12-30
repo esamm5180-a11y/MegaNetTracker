@@ -11,9 +11,9 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <style>
         :root {
-            --bg-body: #061013;
-            --surface-card: #0c1b20;
-            --surface-inner: #081317;
+            --bg-body: #060b0e;
+            --surface-card: #0d161b;
+            --surface-inner: #080f13;
             --accent: #34d399;
             --accent-gradient: linear-gradient(135deg, #059669 0%, #10b981 100%);
             --danger: #ef4444;
@@ -22,8 +22,8 @@
             --warning-bg: rgba(245, 158, 11, 0.14);
             --success: #10b981;
             --success-bg: rgba(16, 185, 129, 0.15);
-            --text-primary: #ecfdf5;
-            --text-secondary: #8fb3ad;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
             --border: rgba(52, 211, 153, 0.22);
             --radius-xl: 20px;
             --radius-md: 14px;
@@ -33,21 +33,21 @@
         .mono { font-family: 'JetBrains Mono', monospace !important; }
         body {
             background-color: var(--bg-body);
-            background-image: radial-gradient(at 50% 0%, rgba(16, 185, 129, 0.16) 0px, transparent 55%);
+            background-image: radial-gradient(at 50% 0%, rgba(16, 185, 129, 0.14) 0px, transparent 55%);
             color: var(--text-primary);
             padding: 14px;
             min-height: 100vh;
         }
         .app-container { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+        .screen { display: none; flex-direction: column; gap: 12px; }
+        .screen.active { display: flex; }
 
         .top-header {
-            background: linear-gradient(180deg, #0f2228 0%, #081317 100%);
+            background: linear-gradient(180deg, #111f26 0%, #091115 100%);
             border: 1.5px solid var(--border);
             border-radius: var(--radius-xl);
             padding: 14px 16px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
+            display: flex; align-items: center; justify-content: space-between;
         }
         .btn-gear {
             width: 42px; height: 42px; border-radius: 12px;
@@ -55,7 +55,7 @@
             color: var(--text-primary); font-size: 18px; cursor: pointer;
             display: flex; align-items: center; justify-content: center;
         }
-        .brand-wrap { display: flex; align-items: center; gap: 12px; text-align: right; }
+        .brand-wrap { display: flex; align-items: center; gap: 12px; }
         .brand-text h1 { font-size: 20px; font-weight: 900; line-height: 1.1; }
         .brand-text p { font-size: 12px; color: var(--text-secondary); font-weight: 700; }
         .brand-wifi {
@@ -65,10 +65,8 @@
         }
 
         .search-box {
-            background: var(--surface-card);
-            border: 1.5px solid var(--border);
-            border-radius: var(--radius-md);
-            padding: 10px 14px;
+            background: var(--surface-card); border: 1.5px solid var(--border);
+            border-radius: var(--radius-md); padding: 10px 14px;
             display: flex; align-items: center; gap: 10px;
         }
         .search-box input {
@@ -81,18 +79,15 @@
         }
 
         .sync-panel {
-            background: linear-gradient(180deg, #0e2026 0%, #081317 100%);
-            border: 1.5px solid var(--border);
-            border-radius: var(--radius-xl);
-            padding: 14px;
-            display: flex; flex-direction: column; gap: 10px;
+            background: linear-gradient(180deg, #101d24 0%, #091115 100%);
+            border: 1.5px solid var(--border); border-radius: var(--radius-xl);
+            padding: 14px; display: flex; flex-direction: column; gap: 10px;
         }
         .btn-sync-big {
             width: 100%; padding: 15px; border-radius: 14px; border: none; cursor: pointer;
             background: linear-gradient(135deg, #10b981 0%, #047857 100%);
             color: #fff; font-size: 18px; font-weight: 900;
             display: flex; align-items: center; justify-content: center; gap: 10px;
-            box-shadow: 0 10px 24px -8px rgba(16, 185, 129, 0.55);
         }
         .btn-sync-big.loading { opacity: 0.7; pointer-events: none; }
         .sync-caption {
@@ -117,20 +112,15 @@
             background: var(--surface-card); border: 1.5px solid var(--border);
             border-radius: var(--radius-xl); padding: 14px;
         }
-        .section-head {
-            display: flex; align-items: center; justify-content: space-between;
-            margin-bottom: 10px;
-        }
+        .section-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
         .section-title { font-size: 14px; font-weight: 900; color: #fbbf24; display: flex; align-items: center; gap: 6px; }
         .badge-count {
             background: var(--warning-bg); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.35);
             padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 800;
         }
-
         .alert-list { display: flex; flex-direction: column; gap: 8px; }
         .alert-row {
-            background: var(--surface-inner);
-            border: 1.5px solid rgba(245, 158, 11, 0.45);
+            background: var(--surface-inner); border: 1.5px solid rgba(245, 158, 11, 0.45);
             border-radius: 14px; padding: 12px 14px;
             display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer;
         }
@@ -148,11 +138,43 @@
         .alert-name { font-size: 15px; font-weight: 900; text-align: right; }
         .alert-num { font-size: 12px; color: var(--text-secondary); text-align: right; }
 
-        .lines-table { width: 100%; border-collapse: collapse; text-align: right; font-size: 12.5px; }
-        .lines-table th { color: var(--text-secondary); padding: 8px 6px; border-bottom: 1px solid var(--border); }
-        .lines-table td { padding: 9px 6px; border-bottom: 1px solid rgba(255,255,255,0.05); }
-        .lines-table tr { cursor: pointer; }
-        .lines-table tr:hover { background: rgba(52, 211, 153, 0.06); }
+        /* شاشة الإعدادات والتحكم */
+        .back-bar {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 6px 2px;
+        }
+        .btn-back {
+            background: transparent; border: none; color: var(--text-primary);
+            font-size: 14px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+        }
+        .ctrl-card {
+            background: var(--surface-card); border: 1.5px solid var(--border);
+            border-radius: var(--radius-xl); padding: 14px; display: flex; flex-direction: column; gap: 10px;
+        }
+        .ctrl-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+        .role-badge {
+            background: rgba(16, 185, 129, 0.18); color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.45); padding: 3px 10px;
+            border-radius: 999px; font-size: 11px; font-weight: 800;
+        }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .btn-ctrl {
+            padding: 10px; border-radius: 12px; border: 1.5px solid var(--border);
+            background: var(--surface-inner); color: var(--text-primary);
+            font-size: 12.5px; font-weight: 800; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .btn-ctrl.green { background: var(--accent-gradient); color: #041612; border: none; }
+        .btn-ctrl.danger { border-color: rgba(239, 68, 68, 0.5); color: #fca5a5; }
+        .hero-box {
+            background: var(--surface-inner); border: 1.5px solid var(--border);
+            border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+        }
+        .hero-meta { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+        .hero-bal { font-size: 28px; font-weight: 900; color: #fff; }
+        .bar-bg { height: 8px; border-radius: 999px; background: rgba(255,255,255,0.08); overflow: hidden; }
+        .bar-fill { height: 100%; background: var(--accent-gradient); }
 
         .modal-overlay {
             position: fixed; inset: 0; background: rgba(0, 0, 0, 0.84);
@@ -161,31 +183,18 @@
         .modal-overlay.active { display: flex; }
         .modal-box {
             background: var(--surface-card); border: 1.5px solid var(--border);
-            border-radius: 20px; width: 100%; max-width: 460px; max-height: 90vh;
+            border-radius: 20px; width: 100%; max-width: 450px; max-height: 90vh;
             overflow-y: auto; padding: 18px;
         }
-        .modal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .modal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
         .modal-close {
             background: var(--surface-inner); border: 1px solid var(--border);
             color: var(--text-primary); width: 32px; height: 32px; border-radius: 50%; cursor: pointer;
         }
-        .settings-group {
-            background: var(--surface-inner); border: 1px solid var(--border);
-            border-radius: 14px; padding: 12px; margin-bottom: 12px;
-        }
-        .settings-group h4 { font-size: 13px; color: var(--accent); margin-bottom: 10px; }
-        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-        .btn-s {
-            padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border);
-            background: var(--surface-card); color: var(--text-primary); font-size: 12px;
-            font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-        }
-        .btn-s.primary { background: var(--accent-gradient); color: #041612; border: none; }
-        .btn-s.danger { border-color: rgba(239,68,68,0.5); color: #fca5a5; }
         .form-row { margin-bottom: 10px; }
         .form-row label { display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
         .form-input {
-            width: 100%; background: var(--surface-card); border: 1px solid var(--border);
+            width: 100%; background: var(--surface-inner); border: 1px solid var(--border);
             border-radius: 10px; padding: 9px 11px; color: #fff; font-size: 13px; outline: none;
         }
         .toast {
@@ -199,135 +208,147 @@
 </head>
 <body>
 <div class="app-container">
-    <header class="top-header">
-        <button type="button" class="btn-gear" onclick="openSettingsModal()" title="الإعدادات">
-            <i class="fa-solid fa-gear"></i>
-        </button>
-        <div class="brand-wrap">
-            <div class="brand-text">
-                <h1>ميجا نت</h1>
-                <p>متابعة خطوط WE</p>
+    <!-- الشاشة الرئيسية المبسطة -->
+    <div class="screen active" id="homeScreen">
+        <header class="top-header">
+            <button type="button" class="btn-gear" onclick="openSettingsScreen()" title="الإعدادات">
+                <i class="fa-solid fa-gear"></i>
+            </button>
+            <div class="brand-wrap">
+                <div class="brand-text">
+                    <h1>ميجا نت</h1>
+                    <p>متابعة خطوط WE</p>
+                </div>
+                <div class="brand-wifi"><i class="fa-solid fa-wifi"></i></div>
             </div>
-            <div class="brand-wifi"><i class="fa-solid fa-wifi"></i></div>
-        </div>
-    </header>
+        </header>
 
-    <div class="search-box">
-        <i class="fa-solid fa-magnifying-glass" style="color: var(--text-secondary);"></i>
-        <input id="searchInput" type="search" placeholder="ابحث باسم الخط أو الرقم" oninput="render()">
-        <span class="count-chip mono" id="totalChip">0 خط</span>
-    </div>
-
-    <div class="sync-panel">
-        <button type="button" class="btn-sync-big" id="btnSyncNow" onclick="syncNow()">
-            <i class="fa-solid fa-rotate"></i>
-            <span>مزامنة الآن</span>
-        </button>
-        <div class="sync-caption">
-            <span class="dot"></span>
-            <span id="syncCaptionText">المزامنة من السيرفر - البيانات بتتحدث لوحدها</span>
-        </div>
-    </div>
-
-    <div class="stats-grid">
-        <div class="stat-card bad" id="statBad" onclick="setFilter('bad')">
-            <div class="num mono" id="countBad">0</div>
-            <div class="lbl">منتهية</div>
-        </div>
-        <div class="stat-card warn" id="statWarn" onclick="setFilter('warn')">
-            <div class="num mono" id="countWarn">0</div>
-            <div class="lbl">قربت تخلص</div>
-        </div>
-        <div class="stat-card ok active" id="statAll" onclick="setFilter('all')">
-            <div class="num mono" id="countOk">0</div>
-            <div class="lbl">فعالة</div>
-        </div>
-    </div>
-
-    <section class="section-card">
-        <div class="section-head">
-            <span class="badge-count mono" id="urgentBadge">0 خط</span>
-            <div class="section-title"><span>قربت تخلص</span><i class="fa-solid fa-bolt"></i></div>
-        </div>
-        <div class="alert-list" id="urgentList"></div>
-    </section>
-
-    <section class="section-card">
-        <div class="section-head">
-            <span style="font-size:11px;color:var(--text-secondary);" id="selectedLineLabel">اضغط على خط للتحكم من الإعدادات</span>
-            <div class="section-title" style="color:var(--accent);"><span>الخطوط</span></div>
-        </div>
-        <div style="overflow-x:auto;">
-            <table class="lines-table">
-                <thead>
-                    <tr>
-                        <th>الخط</th>
-                        <th>المتبقي</th>
-                        <th>الأيام</th>
-                        <th>الاشتراك</th>
-                    </tr>
-                </thead>
-                <tbody id="linesTbody"></tbody>
-            </table>
-        </div>
-    </section>
-</div>
-
-<!-- الإعدادات الشاملة -->
-<div class="modal-overlay" id="settingsModal">
-    <div class="modal-box">
-        <div class="modal-top">
-            <h3>الإعدادات والعمليات</h3>
-            <button type="button" class="modal-close" onclick="closeModal('settingsModal')"><i class="fa-solid fa-xmark"></i></button>
+        <div class="search-box">
+            <i class="fa-solid fa-magnifying-glass" style="color: var(--text-secondary);"></i>
+            <input id="searchInput" type="search" placeholder="ابحث باسم الخط أو الرقم" oninput="renderHome()">
+            <span class="count-chip mono" id="totalChip">0 خط</span>
         </div>
 
-        <div class="settings-group">
-            <h4>إدارة الخط المحدد: <span id="modalSelectedName" style="color:#fff;">--</span></h4>
-            <div class="grid-2" style="margin-bottom:8px;">
-                <button type="button" class="btn-s primary" onclick="closeModal('settingsModal'); openLineForm(-1);"><i class="fa-solid fa-plus"></i> إضافة خط</button>
-                <button type="button" class="btn-s" onclick="closeModal('settingsModal'); openLineForm(selectedIdx);"><i class="fa-solid fa-pen"></i> تعديل الخط</button>
-                <button type="button" class="btn-s" onclick="addExtraQuota()"><i class="fa-solid fa-circle-plus"></i> كوتة إضافية</button>
-                <button type="button" class="btn-s" onclick="earlyRenew()"><i class="fa-solid fa-rotate"></i> تجديد مبكر</button>
-                <button type="button" class="btn-s" onclick="togglePaid()"><i class="fa-solid fa-check-double"></i> حالة الدفع</button>
-                <button type="button" class="btn-s danger" onclick="deleteSelectedLine()"><i class="fa-solid fa-trash"></i> حذف الخط</button>
+        <div class="sync-panel">
+            <button type="button" class="btn-sync-big" id="btnSyncNow" onclick="syncNow()">
+                <i class="fa-solid fa-rotate"></i>
+                <span>مزامنة الآن</span>
+            </button>
+            <div class="sync-caption">
+                <span class="dot"></span>
+                <span id="syncCaptionText">المزامنة من السيرفر - البيانات بتتحدث لوحدها</span>
             </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card bad" id="statBad" onclick="setFilter('bad')">
+                <div class="num mono" id="countBad">0</div>
+                <div class="lbl">منتهية</div>
+            </div>
+            <div class="stat-card warn" id="statWarn" onclick="setFilter('warn')">
+                <div class="num mono" id="countWarn">0</div>
+                <div class="lbl">قربت تخلص</div>
+            </div>
+            <div class="stat-card ok active" id="statAll" onclick="setFilter('all')">
+                <div class="num mono" id="countOk">0</div>
+                <div class="lbl">فعالة</div>
+            </div>
+        </div>
+
+        <section class="section-card">
+            <div class="section-head">
+                <span class="badge-count mono" id="urgentBadge">0 خط</span>
+                <div class="section-title"><span>قربت تخلص</span><i class="fa-solid fa-bolt"></i></div>
+            </div>
+            <div class="alert-list" id="urgentList"></div>
+        </section>
+    </div>
+
+    <!-- شاشة الإعدادات والتحكم الكاملة -->
+    <div class="screen" id="settingsScreen">
+        <div class="back-bar">
+            <button type="button" class="btn-back" onclick="openHomeScreen()">
+                <i class="fa-solid fa-arrow-right"></i>
+                <span>رجوع</span>
+            </button>
+            <strong style="font-size:15px;">الخطوط والإعدادات</strong>
+        </div>
+
+        <section class="ctrl-card">
+            <div class="ctrl-top">
+                <div>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <strong class="mono" id="ctrlPhone" style="font-size:17px;">--</strong>
+                        <span class="role-badge" id="ctrlRole">أدمن (متحكم)</span>
+                    </div>
+                    <div style="font-size:12px;color:var(--accent);margin-top:2px;">مزامنة تلقائية + إشعارات</div>
+                    <div style="font-size:12px;color:var(--text-secondary);">إجمالي الخطوط: <span class="mono" id="ctrlTotal">0</span></div>
+                </div>
+                <div class="brand-wifi"><i class="fa-solid fa-wifi"></i></div>
+            </div>
+
             <div class="grid-2">
-                <button type="button" class="btn-s" onclick="openReportModal()"><i class="fa-solid fa-file-lines"></i> تقرير الفحص</button>
-                <button type="button" class="btn-s" onclick="openHistoryModal()"><i class="fa-solid fa-clock-rotate-left"></i> السجل</button>
+                <button type="button" class="btn-ctrl green" onclick="syncNow()"><i class="fa-solid fa-rotate"></i> مزامنة WE الآن</button>
+                <button type="button" class="btn-ctrl" onclick="openInfoModal('report')"><i class="fa-solid fa-file-lines"></i> تقرير الفحص</button>
             </div>
-        </div>
 
-        <div class="settings-group">
-            <h4>السحابة والنسخ الاحتياطي</h4>
-            <div class="form-row">
-                <label>رابط Firebase</label>
-                <input type="text" class="form-input mono" id="cfgDbUrl">
+            <div class="grid-3">
+                <button type="button" class="btn-ctrl" onclick="openPickerModal()"><i class="fa-solid fa-magnifying-glass"></i> بحث</button>
+                <button type="button" class="btn-ctrl" onclick="openInfoModal('history')"><i class="fa-solid fa-clock-rotate-left"></i> السجل</button>
+                <button type="button" class="btn-ctrl" onclick="openConfigModal()"><i class="fa-solid fa-gear"></i> الإعدادات</button>
             </div>
-            <div class="grid-2" style="margin-bottom:8px;">
-                <button type="button" class="btn-s primary" onclick="saveDbUrl()">حفظ الرابط</button>
-                <button type="button" class="btn-s" onclick="copyBackup()">نسخ احتياطي</button>
-            </div>
-            <textarea id="cfgBackup" class="form-input mono" rows="2" placeholder="JSON النسخة الاحتياطية"></textarea>
-            <button type="button" class="btn-s" style="width:100%;margin-top:8px;" onclick="restoreBackup()">استعادة النسخة</button>
-        </div>
 
-        <div class="settings-group">
-            <h4>إشعارات تيليجرام</h4>
-            <div class="form-row"><label>Bot Token</label><input type="text" class="form-input mono" id="cfgTgToken"></div>
-            <div class="form-row"><label>Chat ID</label><input type="text" class="form-input mono" id="cfgTgChat"></div>
-            <button type="button" class="btn-s primary" style="width:100%;" onclick="saveTg()">حفظ تيليجرام</button>
-        </div>
+            <div class="grid-3">
+                <button type="button" class="btn-ctrl green" onclick="openLineForm(-1)"><i class="fa-solid fa-plus"></i> إضافة خط</button>
+                <button type="button" class="btn-ctrl" onclick="openLineForm(selectedIdx)"><i class="fa-solid fa-pen"></i> تعديل</button>
+                <button type="button" class="btn-ctrl danger" onclick="deleteSelected()"><i class="fa-solid fa-trash"></i> حذف</button>
+            </div>
+        </section>
+
+        <section class="section-card">
+            <div class="section-head">
+                <span class="badge-count mono" id="ctrlAlertsCount">0 خطوط</span>
+                <div class="section-title"><i class="fa-solid fa-triangle-exclamation"></i> خطوط تتطلب المتابعة فوراً:</div>
+            </div>
+            <div class="alert-list" id="ctrlAlertsList"></div>
+        </section>
+
+        <section class="ctrl-card">
+            <div class="hero-meta">
+                <span class="badge-count" style="background:var(--success-bg);color:#34d399;border-color:rgba(16,185,129,0.35);">● مباشر بالثانية</span>
+                <div style="display:flex;gap:6px;align-items:center;">
+                    <span class="count-chip mono" id="heroPhone">--</span>
+                    <span class="pill-days mono" id="heroDays">--</span>
+                </div>
+            </div>
+            <div style="font-size:12px;color:var(--text-secondary);">الرصيد الحي المتبقي</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+                <div class="hero-bal mono"><span id="heroBal">0.000</span> <small style="font-size:13px;color:var(--accent);">GB</small></div>
+                <div style="display:flex;flex-direction:column;gap:6px;width:130px;">
+                    <div class="pill-gb" id="heroAddr" style="text-align:center;">--</div>
+                    <button type="button" class="btn-ctrl" onclick="addExtraQuota()"><i class="fa-solid fa-circle-plus"></i> كوتة إضافية</button>
+                    <button type="button" class="btn-ctrl" onclick="earlyRenew()"><i class="fa-solid fa-rotate"></i> تجديد مبكر</button>
+                    <button type="button" class="btn-ctrl" id="btnPaid" onclick="togglePaid()"><i class="fa-solid fa-check-double"></i> دفع الاشتراك</button>
+                </div>
+            </div>
+            <div class="bar-bg"><div class="bar-fill" id="heroBar" style="width:0%"></div></div>
+            <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary);">
+                <span id="heroPkg">الباقة: 0 GB</span>
+                <span id="heroDaily">السحب: 0 GB/يوم</span>
+                <span id="heroExp">الانتهاء: --</span>
+            </div>
+        </section>
     </div>
 </div>
 
-<!-- إضافة / تعديل خط -->
-<div class="modal-overlay" id="lineFormModal">
+<!-- مودال إضافة/تعديل خط -->
+<div class="modal-overlay" id="lineModal">
     <div class="modal-box">
         <div class="modal-top">
-            <h3 id="lineFormTitle">بيانات الخط</h3>
-            <button type="button" class="modal-close" onclick="closeModal('lineFormModal')"><i class="fa-solid fa-xmark"></i></button>
+            <h3 id="lineModalTitle">بيانات الخط</h3>
+            <button type="button" class="modal-close" onclick="closeModal('lineModal')"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <form onsubmit="saveLineForm(event)">
+        <form onsubmit="saveLine(event)">
             <input type="hidden" id="fIdx" value="-1">
             <div class="form-row"><label>اسم الخط</label><input class="form-input" id="fName" required></div>
             <div class="form-row"><label>رقم WE</label><input class="form-input mono" id="fPhone"></div>
@@ -340,12 +361,12 @@
                 <div class="form-row"><label>الباقة (GB)</label><input type="number" step="any" class="form-input" id="fPkg" value="250" required></div>
                 <div class="form-row"><label>تاريخ الانتهاء</label><input type="date" class="form-input" id="fExp" required></div>
             </div>
-            <button type="submit" class="btn-s primary" style="width:100%;padding:11px;">حفظ</button>
+            <button type="submit" class="btn-ctrl green" style="width:100%;">حفظ</button>
         </form>
     </div>
 </div>
 
-<!-- تقرير / سجل -->
+<!-- مودال اختيار خط / تقرير / سجل / إعدادات الربط -->
 <div class="modal-overlay" id="infoModal">
     <div class="modal-box">
         <div class="modal-top">
@@ -366,11 +387,20 @@
 
     function toast(msg) {
         const el = document.getElementById("toast");
-        el.textContent = msg;
-        el.classList.add("show");
-        setTimeout(() => el.classList.remove("show"), 2400);
+        el.textContent = msg; el.classList.add("show");
+        setTimeout(() => el.classList.remove("show"), 2300);
     }
     function closeModal(id) { document.getElementById(id).classList.remove("active"); }
+    function openHomeScreen() {
+        document.getElementById("settingsScreen").classList.remove("active");
+        document.getElementById("homeScreen").classList.add("active");
+        renderHome();
+    }
+    function openSettingsScreen() {
+        document.getElementById("homeScreen").classList.remove("active");
+        document.getElementById("settingsScreen").classList.add("active");
+        renderSettings();
+    }
 
     function liveBalance(l) {
         const base = Number(l.baseBalance ?? l.balance ?? 0);
@@ -392,50 +422,44 @@
         try {
             const r = await fetch(`${dbUrl}/net_tracker_data.json?nocache=${Date.now()}`);
             const data = await r.json();
-            if (!data) { lines = []; keys = []; render(); return; }
-            if (Array.isArray(data)) {
-                keys = data.map((_, i) => String(i));
-                lines = data.filter(Boolean);
-            } else {
-                keys = Object.keys(data);
-                lines = keys.map(k => data[k]).filter(Boolean);
-            }
+            if (!data) { lines = []; keys = []; renderHome(); renderSettings(); return; }
+            if (Array.isArray(data)) { keys = data.map((_, i) => String(i)); lines = data.filter(Boolean); }
+            else { keys = Object.keys(data); lines = keys.map(k => data[k]).filter(Boolean); }
             if (selectedIdx >= lines.length) selectedIdx = 0;
-            render();
+            renderHome();
+            renderSettings();
         } catch (_) {}
     }
 
     function setFilter(mode) {
         filterMode = mode;
-        document.getElementById("statAll").classList.toggle("active", mode === "all");
-        document.getElementById("statWarn").classList.toggle("active", mode === "warn");
-        document.getElementById("statBad").classList.toggle("active", mode === "bad");
-        render();
+        ["all", "warn", "bad"].forEach(m => document.getElementById("stat" + m[0].toUpperCase() + m.slice(1)).classList.toggle("active", m === mode));
+        renderHome();
     }
 
-    function render() {
+    function renderHome() {
         const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
         const enriched = lines.map((l, idx) => ({
-            l, idx,
-            bal: liveBalance(l),
-            days: daysLeft(l),
-            gbAlert: Number(l.alertGB ?? 15),
-            dayAlert: Number(l.alertDays ?? 5)
+            l, idx, bal: liveBalance(l), days: daysLeft(l),
+            gbA: Number(l.alertGB ?? 15), dayA: Number(l.alertDays ?? 5)
         }));
-
-        const expiredCount = enriched.filter(x => x.bal <= 0 || x.days <= 0).length;
-        const warnCount = enriched.filter(x => x.bal > 0 && x.days > 0 && (x.bal <= x.gbAlert || x.days <= x.dayAlert)).length;
-        const activeCount = Math.max(0, lines.length - expiredCount - warnCount);
+        const bad = enriched.filter(x => x.bal <= 0 || x.days <= 0).length;
+        const warn = enriched.filter(x => x.bal > 0 && x.days > 0 && (x.bal <= x.gbA || x.days <= x.dayA)).length;
+        const ok = Math.max(0, lines.length - bad - warn);
 
         document.getElementById("totalChip").textContent = `${lines.length} خط`;
-        document.getElementById("countBad").textContent = expiredCount;
-        document.getElementById("countWarn").textContent = warnCount;
-        document.getElementById("countOk").textContent = activeCount;
+        document.getElementById("countBad").textContent = bad;
+        document.getElementById("countWarn").textContent = warn;
+        document.getElementById("countOk").textContent = ok;
 
-        const urgent = enriched.filter(x => x.bal <= x.gbAlert || x.days <= x.dayAlert);
-        document.getElementById("urgentBadge").textContent = `${urgent.length} خط`;
-        document.getElementById("urgentList").innerHTML = urgent.length ? urgent.map(x => `
-            <div class="alert-row ${x.bal <= 0 || x.days <= 0 ? "bad" : ""}" onclick="pickLine(${x.idx})">
+        let list = enriched.filter(x => x.bal <= x.gbA || x.days <= x.dayA);
+        if (filterMode === "bad") list = enriched.filter(x => x.bal <= 0 || x.days <= 0);
+        if (filterMode === "warn") list = enriched.filter(x => x.bal > 0 && x.days > 0 && (x.bal <= x.gbA || x.days <= x.dayA));
+        if (q) list = list.filter(x => `${x.l.name || ""} ${x.l.weServiceNumber || ""}`.toLowerCase().includes(q));
+
+        document.getElementById("urgentBadge").textContent = `${list.length} خط`;
+        document.getElementById("urgentList").innerHTML = list.length ? list.map(x => `
+            <div class="alert-row ${x.bal <= 0 || x.days <= 0 ? "bad" : ""}" onclick="selectedIdx=${x.idx}; openSettingsScreen();">
                 <div class="alert-pills">
                     <span class="pill-days mono">باقي ${x.days < 999 ? x.days : "-"} يوم</span>
                     <span class="pill-gb mono">${x.bal.toFixed(2)} GB</span>
@@ -445,94 +469,113 @@
                     <div class="alert-num mono">${x.l.weServiceNumber || ""}</div>
                 </div>
             </div>
-        `).join("") : `<div style="color:var(--text-secondary);font-size:12.5px;text-align:center;padding:8px;">لا توجد خطوط قريبة من الانتهاء</div>`;
+        `).join("") : `<div style="color:var(--text-secondary);font-size:12.5px;text-align:center;padding:8px;">لا توجد خطوط مطابقة</div>`;
 
-        const filtered = enriched.filter(x => {
-            const matchQ = !q || `${x.l.name || ""} ${x.l.weServiceNumber || ""} ${x.l.address || ""}`.toLowerCase().includes(q);
-            if (!matchQ) return false;
-            if (filterMode === "bad") return x.bal <= 0 || x.days <= 0;
-            if (filterMode === "warn") return x.bal > 0 && x.days > 0 && (x.bal <= x.gbAlert || x.days <= x.dayAlert);
-            return true;
-        });
-
-        document.getElementById("linesTbody").innerHTML = filtered.map(x => `
-            <tr onclick="pickLine(${x.idx})" style="${x.idx === selectedIdx ? "background:rgba(52,211,153,0.12);" : ""}">
-                <td><strong>${x.l.name || x.l.weServiceNumber || "-"}</strong></td>
-                <td class="mono">${x.bal.toFixed(1)} GB</td>
-                <td class="mono">${x.days < 999 ? x.days : "-"}</td>
-                <td>${x.l.isPaid ? "مدفوع" : "مستحق"}</td>
-            </tr>
-        `).join("");
-
-        const cur = lines[selectedIdx];
-        document.getElementById("selectedLineLabel").textContent = cur ? `المحدد: ${cur.name || cur.weServiceNumber}` : "لا يوجد خط";
+        const rawRep = localStorage.getItem("LAST_REPORT_JSON");
+        if (rawRep) {
+            try {
+                const rep = JSON.parse(rawRep);
+                const updCount = (rep.updated || []).length;
+                document.getElementById("syncCaptionText").textContent = `آخر مزامنة ${rep.time || ""} • ${updCount} خط اتحدّثوا`;
+            } catch (_) {}
+        }
     }
 
-    function pickLine(idx) {
-        selectedIdx = idx;
-        render();
-        toast(`تم تحديد: ${lines[idx]?.name || "خط"}`);
+    function renderSettings() {
+        const l = lines[selectedIdx];
+        document.getElementById("ctrlTotal").textContent = lines.length;
+        const alerts = lines.map((x, i) => ({ x, i, bal: liveBalance(x), days: daysLeft(x) }))
+            .filter(o => o.bal <= Number(o.x.alertGB ?? 15) || o.days <= Number(o.x.alertDays ?? 5));
+        document.getElementById("ctrlAlertsCount").textContent = `${alerts.length} خطوط`;
+        document.getElementById("ctrlAlertsList").innerHTML = alerts.map(o => `
+            <div class="alert-row ${o.bal <= 0 ? "bad" : ""}" onclick="selectedIdx=${o.i}; renderSettings();">
+                <span class="pill-days mono">رصيد (${o.bal.toFixed(1)})</span>
+                <strong class="mono">${o.x.weServiceNumber || o.x.name || "خط"}</strong>
+            </div>
+        `).join("") || `<div style="color:var(--text-secondary);font-size:12px;">لا توجد تنبيهات</div>`;
+
+        if (!l) return;
+        const bal = liveBalance(l);
+        const pkg = Number(l.monthlyPackage ?? 250) || 250;
+        const pct = Math.max(0, Math.min(100, (bal / pkg) * 100));
+        const days = daysLeft(l);
+
+        document.getElementById("ctrlPhone").textContent = l.weServiceNumber || l.name || "--";
+        document.getElementById("heroPhone").textContent = l.weServiceNumber || "--";
+        document.getElementById("heroDays").textContent = days < 999 ? `باقي ${days} يوم` : "--";
+        document.getElementById("heroBal").textContent = bal.toFixed(3);
+        document.getElementById("heroAddr").textContent = l.address || l.name || "--";
+        document.getElementById("heroBar").style.width = `${pct}%`;
+        document.getElementById("heroPkg").textContent = `الباقة: ${pkg} GB`;
+        document.getElementById("heroDaily").textContent = `السحب: ${Number(l.dailyManual ?? 0)} GB/يوم`;
+        document.getElementById("heroExp").textContent = `الانتهاء: ${l.expiryDate || "--"}`;
+        document.getElementById("btnPaid").style.background = l.isPaid ? "var(--accent-gradient)" : "";
+        document.getElementById("btnPaid").style.color = l.isPaid ? "#041612" : "";
     }
 
     function syncNow() {
         const btn = document.getElementById("btnSyncNow");
         btn.classList.add("loading");
-        document.getElementById("syncCaptionText").textContent = "جاري مزامنة الخطوط...";
+        document.getElementById("syncCaptionText").textContent = "جاري المزامنة...";
         if (window.AndroidBridge && typeof window.AndroidBridge.triggerManualSync === "function") {
             window.AndroidBridge.triggerManualSync(false);
         }
         setTimeout(async () => {
             await fetchData();
             btn.classList.remove("loading");
-            document.getElementById("syncCaptionText").textContent = "المزامنة من السيرفر - البيانات بتتحدث لوحدها";
-            toast("تم تحديث البيانات");
+            toast("تم التحديث");
         }, 1800);
     }
 
-    function openSettingsModal() {
-        const cur = lines[selectedIdx];
-        document.getElementById("modalSelectedName").textContent = cur ? (cur.name || cur.weServiceNumber) : "--";
-        document.getElementById("cfgDbUrl").value = dbUrl;
-        document.getElementById("cfgTgToken").value = localStorage.getItem("we_tg_token") || "";
-        document.getElementById("cfgTgChat").value = localStorage.getItem("we_tg_chat") || "";
-        document.getElementById("cfgBackup").value = JSON.stringify(lines);
-        document.getElementById("settingsModal").classList.add("active");
+    function openPickerModal() {
+        document.getElementById("infoTitle").textContent = "اختيار خط";
+        document.getElementById("infoBody").innerHTML = lines.map((l, i) => `
+            <div class="alert-row" onclick="selectedIdx=${i}; renderSettings(); closeModal('infoModal');">
+                <span class="pill-gb mono">${liveBalance(l).toFixed(1)} GB</span>
+                <div><strong>${l.name || l.weServiceNumber}</strong><div class="mono" style="font-size:11px;color:var(--text-secondary)">${l.weServiceNumber || ""}</div></div>
+            </div>
+        `).join("");
+        document.getElementById("infoModal").classList.add("active");
     }
 
-    function saveDbUrl() {
-        const u = document.getElementById("cfgDbUrl").value.trim().replace(/\/+$/, "");
-        if (!u) return;
-        dbUrl = u;
-        localStorage.setItem("we_db_url", u);
-        fetchData();
-        toast("تم حفظ رابط Firebase");
+    function openInfoModal(type) {
+        if (type === "report") {
+            document.getElementById("infoTitle").textContent = "تقرير الفحص";
+            const raw = localStorage.getItem("LAST_REPORT_JSON");
+            if (!raw) document.getElementById("infoBody").innerHTML = "<div>لا يوجد تقرير بعد</div>";
+            else {
+                const rep = JSON.parse(raw);
+                document.getElementById("infoBody").innerHTML = `<div>الوقت: <span class="mono">${rep.time || "--"}</span></div>` +
+                    (rep.updated || []).map(u => `<div class="alert-row"><span>${u.name || u.phone}</span><strong class="mono">${u.balance} GB</strong></div>`).join("");
+            }
+        } else {
+            document.getElementById("infoTitle").textContent = "السجل";
+            document.getElementById("infoBody").innerHTML = historyLog.length
+                ? historyLog.map(h => `<div class="alert-row"><div><strong>${h.name}</strong>: ${h.note}</div><small class="mono">${h.at}</small></div>`).join("")
+                : "<div>السجل فارغ</div>";
+        }
+        document.getElementById("infoModal").classList.add("active");
     }
-    function copyBackup() { navigator.clipboard?.writeText(document.getElementById("cfgBackup").value); toast("تم النسخ"); }
-    async function restoreBackup() {
-        try {
-            const arr = JSON.parse(document.getElementById("cfgBackup").value);
-            if (!Array.isArray(arr)) return;
-            await fetch(`${dbUrl}/net_tracker_data.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(arr) });
-            await fetchData();
-            toast("تمت الاستعادة");
-        } catch (_) { toast("JSON غير صالح"); }
-    }
-    function saveTg() {
-        localStorage.setItem("we_tg_token", document.getElementById("cfgTgToken").value.trim());
-        localStorage.setItem("we_tg_chat", document.getElementById("cfgTgChat").value.trim());
-        toast("تم حفظ تيليجرام");
+
+    function openConfigModal() {
+        document.getElementById("infoTitle").textContent = "إعدادات Firebase والنسخ الاحتياطي";
+        document.getElementById("infoBody").innerHTML = `
+            <div class="form-row"><label>رابط Firebase</label><input id="cfgUrl" class="form-input mono" value="${dbUrl}"></div>
+            <button type="button" class="btn-ctrl green" onclick="dbUrl=document.getElementById('cfgUrl').value.trim().replace(/\\/+$/,'');localStorage.setItem('we_db_url',dbUrl);fetchData();closeModal('infoModal');toast('تم الحفظ');">حفظ الرابط</button>
+            <textarea id="cfgBak" class="form-input mono" rows="3" style="margin-top:8px;">${JSON.stringify(lines)}</textarea>
+            <button type="button" class="btn-ctrl" onclick="navigator.clipboard?.writeText(document.getElementById('cfgBak').value);toast('تم النسخ');">نسخ احتياطي</button>
+        `;
+        document.getElementById("infoModal").classList.add("active");
     }
 
     async function patchSelected(patch) {
-        const k = keys[selectedIdx];
-        if (!k) return;
+        const k = keys[selectedIdx]; if (!k) return;
         await fetch(`${dbUrl}/net_tracker_data/${k}.json`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
         await fetchData();
     }
-
     async function addExtraQuota() {
         const l = lines[selectedIdx]; if (!l) return;
-        const add = Number(prompt("أدخل الكوتة الإضافية (GB):", "2000") || 0);
+        const add = Number(prompt("كوتة إضافية (GB):", "2000") || 0);
         if (add <= 0) return;
         await patchSelected({ baseBalance: liveBalance(l) + add, lastSyncTime: Date.now() });
         logAction(l.name || l.weServiceNumber, `إضافة ${add} GB`);
@@ -546,93 +589,41 @@
         logAction(l.name || l.weServiceNumber, "تجديد مبكر");
         toast("تم التجديد");
     }
-    async function togglePaid() {
-        const l = lines[selectedIdx]; if (!l) return;
-        await patchSelected({ isPaid: !Boolean(l.isPaid) });
-        toast("تم تحديث حالة الدفع");
-    }
-    async function deleteSelectedLine() {
-        const k = keys[selectedIdx]; if (!k || !confirm("حذف الخط المحدد؟")) return;
+    async function togglePaid() { const l = lines[selectedIdx]; if (!l) return; await patchSelected({ isPaid: !Boolean(l.isPaid) }); toast("تم التحديث"); }
+    async function deleteSelected() {
+        const k = keys[selectedIdx]; if (!k || !confirm("حذف الخط؟")) return;
         await fetch(`${dbUrl}/net_tracker_data/${k}.json`, { method: "DELETE" });
-        closeModal("settingsModal");
-        await fetchData();
-        toast("تم الحذف");
+        await fetchData(); toast("تم الحذف");
     }
 
     function openLineForm(idx) {
         document.getElementById("fIdx").value = String(idx);
         if (idx >= 0 && lines[idx]) {
             const l = lines[idx];
-            document.getElementById("lineFormTitle").textContent = "تعديل خط";
-            document.getElementById("fName").value = l.name || "";
-            document.getElementById("fPhone").value = l.weServiceNumber || "";
-            document.getElementById("fAddress").value = l.address || "";
-            document.getElementById("fBalance").value = liveBalance(l).toFixed(2);
-            document.getElementById("fDaily").value = l.dailyManual ?? 0;
-            document.getElementById("fPkg").value = l.monthlyPackage ?? 250;
-            document.getElementById("fExp").value = l.expiryDate || "";
+            document.getElementById("lineModalTitle").textContent = "تعديل خط";
+            fName.value = l.name || ""; fPhone.value = l.weServiceNumber || ""; fAddress.value = l.address || "";
+            fBalance.value = liveBalance(l).toFixed(2); fDaily.value = l.dailyManual ?? 0; fPkg.value = l.monthlyPackage ?? 250; fExp.value = l.expiryDate || "";
         } else {
-            document.getElementById("lineFormTitle").textContent = "إضافة خط";
-            document.getElementById("fName").value = "";
-            document.getElementById("fPhone").value = "";
-            document.getElementById("fAddress").value = "";
-            document.getElementById("fBalance").value = "250";
-            document.getElementById("fDaily").value = "5";
-            document.getElementById("fPkg").value = "250";
-            document.getElementById("fExp").value = "";
+            document.getElementById("lineModalTitle").textContent = "إضافة خط";
+            fName.value = ""; fPhone.value = ""; fAddress.value = ""; fBalance.value = "250"; fDaily.value = "5"; fPkg.value = "250"; fExp.value = "";
         }
-        document.getElementById("lineFormModal").classList.add("active");
+        document.getElementById("lineModal").classList.add("active");
     }
-
-    async function saveLineForm(e) {
+    async function saveLine(e) {
         e.preventDefault();
         const idx = Number(document.getElementById("fIdx").value);
         const payload = {
-            name: document.getElementById("fName").value.trim(),
-            weServiceNumber: document.getElementById("fPhone").value.trim(),
-            address: document.getElementById("fAddress").value.trim(),
-            baseBalance: Number(document.getElementById("fBalance").value),
-            dailyManual: Number(document.getElementById("fDaily").value),
-            monthlyPackage: Number(document.getElementById("fPkg").value),
-            expiryDate: document.getElementById("fExp").value,
-            lastSyncTime: Date.now()
+            name: fName.value.trim(), weServiceNumber: fPhone.value.trim(), address: fAddress.value.trim(),
+            baseBalance: Number(fBalance.value), dailyManual: Number(fDaily.value), monthlyPackage: Number(fPkg.value),
+            expiryDate: fExp.value, lastSyncTime: Date.now()
         };
-        if (idx >= 0) {
-            await patchSelected(payload);
-        } else {
-            await fetch(`${dbUrl}/net_tracker_data.json`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-            await fetchData();
-        }
-        closeModal("lineFormModal");
-        toast("تم الحفظ");
-    }
-
-    function openReportModal() {
-        closeModal("settingsModal");
-        document.getElementById("infoTitle").textContent = "تقرير آخر فحص";
-        const raw = localStorage.getItem("LAST_REPORT_JSON");
-        if (!raw) {
-            document.getElementById("infoBody").innerHTML = "<div>لا يوجد تقرير محفوظ بعد</div>";
-        } else {
-            const rep = JSON.parse(raw);
-            const list = rep.updated || [];
-            document.getElementById("infoBody").innerHTML =
-                `<div>الوقت: <span class="mono">${rep.time || "--"}</span></div>` +
-                list.map(u => `<div class="settings-group" style="margin:0;">${u.name || u.phone} — <strong class="mono">${u.balance} GB</strong></div>`).join("");
-        }
-        document.getElementById("infoModal").classList.add("active");
-    }
-
-    function openHistoryModal() {
-        closeModal("settingsModal");
-        document.getElementById("infoTitle").textContent = "سجل الحركات";
-        document.getElementById("infoBody").innerHTML = historyLog.length
-            ? historyLog.map(h => `<div class="settings-group" style="margin:0;"><strong>${h.name}</strong>: ${h.note}<br><small class="mono">${h.at}</small></div>`).join("")
-            : "<div>السجل فارغ</div>";
-        document.getElementById("infoModal").classList.add("active");
+        if (idx >= 0) await patchSelected(payload);
+        else { await fetch(`${dbUrl}/net_tracker_data.json`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }); await fetchData(); }
+        closeModal("lineModal"); toast("تم الحفظ");
     }
 
     fetchData();
+    setInterval(renderSettings, 1000);
     setInterval(fetchData, 60000);
 </script>
 </body>
