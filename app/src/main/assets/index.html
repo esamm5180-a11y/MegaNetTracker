@@ -85,6 +85,7 @@
             border-radius: 14px; padding: 11px 14px;
             display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer;
         }
+        .search-result-row:active { transform: scale(0.99); }
         .search-result-main { font-size: 14px; font-weight: 900; }
         .search-result-sub { font-size: 12px; color: var(--text-secondary); display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
 
@@ -458,6 +459,56 @@
         return false;
     }
 
+    async function sendTelegramSyncReport(triggeredNative = false) {
+        const token = (localStorage.getItem("we_tg_token") || "").trim();
+        const chat = (localStorage.getItem("we_tg_chat") || "").trim();
+        if (!token || !chat) return false;
+
+        const lastSent = Number(localStorage.getItem("we_tg_last_manual_send") || "0");
+        if (Date.now() - lastSent < 60000) return false;
+
+        const enriched = lines.map((l) => ({
+            l,
+            bal: liveBalance(l),
+            days: daysLeft(l),
+            gbA: Number(l.alertGB ?? 15),
+            dayA: Number(l.alertDays ?? 5),
+        }));
+        const bad = enriched.filter((x) => x.bal <= 0 || x.days <= 0).length;
+        const warn = enriched.filter((x) => x.bal > 0 && x.days > 0 && (x.bal <= x.gbA || x.days <= x.dayA)).length;
+        const ok = Math.max(0, lines.length - bad - warn);
+
+        const urgentLines = enriched
+            .filter((x) => x.bal <= x.gbA || x.days <= x.dayA)
+            .slice(0, 10)
+            .map((x) => `• ${x.l.name || x.l.weServiceNumber || "خط"} (${x.l.weServiceNumber || "-"}): ${x.bal.toFixed(2)} GB | باقي ${x.days < 999 ? x.days : "-"} يوم`);
+
+        const timeStr = new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+
+        const text = [
+            "📡 *مزامنة يدوية - ميجا نت*",
+            `🕒 الوقت: ${timeStr}`,
+            `📊 الإجمالي: ${lines.length} | فعالة: ${ok} | قربت تخلص: ${warn} | منتهية: ${bad}`,
+            triggeredNative ? "⚙️ المصدر: خدمة الأندرويد + السيرفر" : "☁️ المصدر: تحديث السيرفر",
+            urgentLines.length ? `\n⚠️ *خطوط تحتاج متابعة:*\n${urgentLines.join("\n")}` : "",
+        ].filter(Boolean).join("\n");
+
+        try {
+            const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ chat_id: chat, text, parse_mode: "Markdown" }),
+            });
+            if (res.ok) {
+                localStorage.setItem("we_tg_last_manual_send", String(Date.now()));
+                return true;
+            }
+            return false;
+        } catch (_) {
+            return false;
+        }
+    }
+
     async function syncNow(showToast = true) {
         if (isSyncing) return;
         isSyncing = true;
@@ -480,8 +531,11 @@
 
         const nowLabel = new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
         if (ok) {
+            const sentTg = showToast ? await sendTelegramSyncReport(triggeredNative) : false;
             document.getElementById("syncCaptionText").textContent = `آخر مزامنة ${nowLabel} • كل 30 دقيقة`;
-            if (showToast) toast(triggeredNative ? "تم إرسال أمر المزامنة وتحديث البيانات" : "تم تحديث البيانات من السيرفر");
+            if (showToast) {
+                toast(sentTg ? "تم التحديث وإرسال تقرير تيليجرام" : (triggeredNative ? "تم إرسال أمر المزامنة وتحديث البيانات" : "تم تحديث البيانات من السيرفر"));
+            }
         } else {
             document.getElementById("syncCaptionText").textContent = "تعذر التحديث - تحقق من الاتصال";
             if (showToast) toast("تعذر تحديث البيانات");
@@ -681,7 +735,11 @@
         const chat = (document.getElementById("cfgTgChat")?.value || localStorage.getItem("we_tg_chat") || "").trim();
         if (!token || !chat) return toast("أدخل التوكن والـ Chat ID أولاً");
         try {
-            const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage?chat_id=${encodeURIComponent(chat)}&text=${encodeURIComponent("اختبار اتصال ميجا نت")}`);
+            const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ chat_id: chat, text: "اختبار اتصال ميجا نت" }),
+            });
             toast(res.ok ? "تم إرسال رسالة الاختبار" : "فشل الإرسال");
         } catch (_) { toast("تعذر الاتصال بتيليجرام"); }
     }
