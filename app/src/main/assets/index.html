@@ -78,34 +78,15 @@
             padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #fca5a5;
         }
 
-        .search-results {
-            display: none;
-            flex-direction: column;
-            gap: 6px;
-            margin-top: -4px;
-        }
+        .search-results { display: none; flex-direction: column; gap: 6px; margin-top: -4px; }
         .search-results.active { display: flex; }
         .search-result-row {
-            background: var(--surface-card);
-            border: 1.5px solid var(--border);
-            border-radius: 14px;
-            padding: 11px 14px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 10px;
-            cursor: pointer;
+            background: var(--surface-card); border: 1.5px solid var(--border);
+            border-radius: 14px; padding: 11px 14px;
+            display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer;
         }
-        .search-result-row:active { transform: scale(0.99); }
         .search-result-main { font-size: 14px; font-weight: 900; }
-        .search-result-sub {
-            font-size: 12px;
-            color: var(--text-secondary);
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            margin-top: 2px;
-        }
+        .search-result-sub { font-size: 12px; color: var(--text-secondary); display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
 
         .sync-panel {
             background: linear-gradient(180deg, #191214 0%, #0d0d10 100%);
@@ -119,7 +100,9 @@
             display: flex; align-items: center; justify-content: center; gap: 10px;
             box-shadow: 0 10px 24px -8px rgba(220, 38, 38, 0.55);
         }
-        .btn-sync-big.loading { opacity: 0.7; pointer-events: none; }
+        .btn-sync-big.loading { opacity: 0.72; pointer-events: none; }
+        .btn-sync-big.loading i { animation: spin 0.9s linear infinite; }
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
         .sync-caption {
             display: flex; align-items: center; justify-content: center; gap: 8px;
             font-size: 12px; color: var(--text-secondary); font-weight: 700;
@@ -168,7 +151,6 @@
         .alert-name { font-size: 15px; font-weight: 900; text-align: right; }
         .alert-num { font-size: 12px; color: var(--text-secondary); text-align: right; }
 
-        /* شاشة الإعدادات والتحكم */
         .back-bar { display: flex; align-items: center; justify-content: space-between; padding: 6px 2px; }
         .btn-back {
             background: transparent; border: none; color: var(--text-primary);
@@ -230,7 +212,6 @@
 </head>
 <body>
 <div class="app-container">
-    <!-- الشاشة الرئيسية المبسطة -->
     <div class="screen active" id="homeScreen">
         <header class="top-header">
             <button type="button" class="btn-gear" onclick="openSettingsScreen()" title="الإعدادات">
@@ -254,13 +235,13 @@
         <div class="search-results" id="searchResults"></div>
 
         <div class="sync-panel">
-            <button type="button" class="btn-sync-big" id="btnSyncNow" onclick="syncNow()">
+            <button type="button" class="btn-sync-big" id="btnSyncNow" onclick="syncNow(true)">
                 <i class="fa-solid fa-rotate"></i>
                 <span>مزامنة الآن</span>
             </button>
             <div class="sync-caption">
                 <span class="dot"></span>
-                <span id="syncCaptionText">المزامنة من السيرفر - البيانات بتتحدث لوحدها</span>
+                <span id="syncCaptionText">مزامنة تلقائية كل 30 دقيقة</span>
             </div>
         </div>
 
@@ -288,7 +269,6 @@
         </section>
     </div>
 
-    <!-- شاشة الإعدادات والتحكم الكاملة -->
     <div class="screen" id="settingsScreen">
         <div class="back-bar">
             <button type="button" class="btn-back" onclick="openHomeScreen()">
@@ -305,14 +285,14 @@
                         <strong class="mono" id="ctrlPhone" style="font-size:17px;">--</strong>
                         <span class="role-badge" id="ctrlRole">أدمن (متحكم)</span>
                     </div>
-                    <div style="font-size:12px;color:#fca5a5;margin-top:2px;">مزامنة تلقائية + إشعارات</div>
+                    <div style="font-size:12px;color:#fca5a5;margin-top:2px;">مزامنة تلقائية كل 30 دقيقة + إشعارات</div>
                     <div style="font-size:12px;color:var(--text-secondary);">إجمالي الخطوط: <span class="mono" id="ctrlTotal">0</span></div>
                 </div>
                 <div class="brand-wifi"><i class="fa-solid fa-wifi"></i></div>
             </div>
 
             <div class="grid-2">
-                <button type="button" class="btn-ctrl red" onclick="syncNow()"><i class="fa-solid fa-rotate"></i> مزامنة WE الآن</button>
+                <button type="button" class="btn-ctrl red" id="btnSyncSettings" onclick="syncNow(true)"><i class="fa-solid fa-rotate"></i> مزامنة WE الآن</button>
                 <button type="button" class="btn-ctrl" onclick="openInfoModal('report')"><i class="fa-solid fa-file-lines"></i> تقرير الفحص</button>
             </div>
 
@@ -368,7 +348,6 @@
     </div>
 </div>
 
-<!-- مودال إضافة/تعديل خط -->
 <div class="modal-overlay" id="lineModal">
     <div class="modal-box">
         <div class="modal-top">
@@ -393,7 +372,6 @@
     </div>
 </div>
 
-<!-- مودال البحث / اختيار خط / تقرير / سجل / إعدادات الربط -->
 <div class="modal-overlay" id="infoModal">
     <div class="modal-box">
         <div class="modal-top">
@@ -408,14 +386,15 @@
 
 <script>
     const DEFAULT_DB = "https://my-net-tracker-default-rtdb.firebaseio.com";
+    const AUTO_SYNC_MS = 30 * 60 * 1000;
     let dbUrl = localStorage.getItem("we_db_url") || DEFAULT_DB;
-    let lines = [], keys = [], selectedIdx = 0, filterMode = "all";
+    let lines = [], keys = [], selectedIdx = 0, filterMode = "all", isSyncing = false;
     let historyLog = JSON.parse(localStorage.getItem("we_history_log") || "[]");
 
     function toast(msg) {
         const el = document.getElementById("toast");
         el.textContent = msg; el.classList.add("show");
-        setTimeout(() => el.classList.remove("show"), 2300);
+        setTimeout(() => el.classList.remove("show"), 2400);
     }
     function closeModal(id) { document.getElementById(id).classList.remove("active"); }
     function openHomeScreen() {
@@ -442,8 +421,7 @@
     function formatShortExpiry(exp) {
         if (!exp) return "--";
         const parts = String(exp).split("-");
-        if (parts.length === 3) return `${parts[2]}/${parts[1]}`;
-        return exp;
+        return parts.length === 3 ? `${parts[2]}/${parts[1]}` : exp;
     }
     function logAction(name, note) {
         historyLog.unshift({ name, note, at: new Date().toLocaleString("ar-EG") });
@@ -455,13 +433,59 @@
         try {
             const r = await fetch(`${dbUrl}/net_tracker_data.json?nocache=${Date.now()}`);
             const data = await r.json();
-            if (!data) { lines = []; keys = []; renderHome(); renderSettings(); return; }
+            if (!data) { lines = []; keys = []; renderHome(); renderSettings(); return true; }
             if (Array.isArray(data)) { keys = data.map((_, i) => String(i)); lines = data.filter(Boolean); }
             else { keys = Object.keys(data); lines = keys.map(k => data[k]).filter(Boolean); }
             if (selectedIdx >= lines.length) selectedIdx = 0;
             renderHome();
             renderSettings();
-        } catch (_) {}
+            return true;
+        } catch (_) {
+            return false;
+        }
+    }
+
+    function invokeNativeSync() {
+        const bridges = [window.AndroidBridge, window.Android, window.NativeBridge];
+        for (const b of bridges) {
+            if (!b) continue;
+            try {
+                if (typeof b.triggerManualSync === "function") { b.triggerManualSync(false); return true; }
+                if (typeof b.startSync === "function") { b.startSync(); return true; }
+                if (typeof b.forceSync === "function") { b.forceSync(); return true; }
+            } catch (_) {}
+        }
+        return false;
+    }
+
+    async function syncNow(showToast = true) {
+        if (isSyncing) return;
+        isSyncing = true;
+        const btn = document.getElementById("btnSyncNow");
+        const btnS = document.getElementById("btnSyncSettings");
+        btn?.classList.add("loading");
+        if (btnS) btnS.disabled = true;
+        document.getElementById("syncCaptionText").textContent = "جاري المزامنة الآن...";
+
+        const triggeredNative = invokeNativeSync();
+        localStorage.setItem("we_last_auto_sync", String(Date.now()));
+
+        const waitMs = triggeredNative ? 2200 : 600;
+        await new Promise(res => setTimeout(res, waitMs));
+        const ok = await fetchData();
+
+        isSyncing = false;
+        btn?.classList.remove("loading");
+        if (btnS) btnS.disabled = false;
+
+        const nowLabel = new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+        if (ok) {
+            document.getElementById("syncCaptionText").textContent = `آخر مزامنة ${nowLabel} • كل 30 دقيقة`;
+            if (showToast) toast(triggeredNative ? "تم إرسال أمر المزامنة وتحديث البيانات" : "تم تحديث البيانات من السيرفر");
+        } else {
+            document.getElementById("syncCaptionText").textContent = "تعذر التحديث - تحقق من الاتصال";
+            if (showToast) toast("تعذر تحديث البيانات");
+        }
     }
 
     function setFilter(mode) {
@@ -473,15 +497,10 @@
     function renderSearchResults(query) {
         const box = document.getElementById("searchResults");
         const q = (query || "").trim().toLowerCase();
-        if (!q) {
-            box.classList.remove("active");
-            box.innerHTML = "";
-            return;
-        }
+        if (!q) { box.classList.remove("active"); box.innerHTML = ""; return; }
         const matches = lines
             .map((l, idx) => ({ l, idx, bal: liveBalance(l) }))
             .filter(({ l }) => `${l.name || ""} ${l.weServiceNumber || ""} ${l.address || ""}`.toLowerCase().includes(q));
-
         box.classList.add("active");
         if (!matches.length) {
             box.innerHTML = `<div class="search-result-row"><span class="search-result-sub">لا يوجد خط مطابق</span></div>`;
@@ -537,15 +556,6 @@
                 </div>
             </div>
         `).join("") : `<div style="color:var(--text-secondary);font-size:12.5px;text-align:center;padding:8px;">لا توجد خطوط مطابقة</div>`;
-
-        const rawRep = localStorage.getItem("LAST_REPORT_JSON");
-        if (rawRep) {
-            try {
-                const rep = JSON.parse(rawRep);
-                const updCount = (rep.updated || []).length;
-                document.getElementById("syncCaptionText").textContent = `آخر مزامنة ${rep.time || ""} • ${updCount} خط اتحدّثوا`;
-            } catch (_) {}
-        }
     }
 
     function renderSettings() {
@@ -578,20 +588,6 @@
         document.getElementById("heroExp").textContent = `الانتهاء: ${l.expiryDate || "--"}`;
         document.getElementById("btnPaid").style.background = l.isPaid ? "var(--accent-gradient)" : "";
         document.getElementById("btnPaid").style.color = l.isPaid ? "#ffffff" : "";
-    }
-
-    function syncNow() {
-        const btn = document.getElementById("btnSyncNow");
-        btn.classList.add("loading");
-        document.getElementById("syncCaptionText").textContent = "جاري المزامنة...";
-        if (window.AndroidBridge && typeof window.AndroidBridge.triggerManualSync === "function") {
-            window.AndroidBridge.triggerManualSync(false);
-        }
-        setTimeout(async () => {
-            await fetchData();
-            btn.classList.remove("loading");
-            toast("تم التحديث");
-        }, 1800);
     }
 
     function openPickerModal() {
@@ -673,55 +669,34 @@
     function saveConfigFromModal() {
         const val = (document.getElementById("cfgUrl")?.value || "").trim().replace(/\/+$/, "");
         if (!val) return toast("أدخل رابط Firebase");
-        dbUrl = val;
-        localStorage.setItem("we_db_url", dbUrl);
-        fetchData();
-        toast("تم حفظ رابط Firebase");
+        dbUrl = val; localStorage.setItem("we_db_url", dbUrl); fetchData(); toast("تم حفظ رابط Firebase");
     }
-
     function saveTelegramFromModal() {
-        const token = (document.getElementById("cfgTgToken")?.value || "").trim();
-        const chat = (document.getElementById("cfgTgChat")?.value || "").trim();
-        localStorage.setItem("we_tg_token", token);
-        localStorage.setItem("we_tg_chat", chat);
+        localStorage.setItem("we_tg_token", (document.getElementById("cfgTgToken")?.value || "").trim());
+        localStorage.setItem("we_tg_chat", (document.getElementById("cfgTgChat")?.value || "").trim());
         toast("تم حفظ إعدادات تيليجرام");
     }
-
     async function testTelegramFromModal() {
         const token = (document.getElementById("cfgTgToken")?.value || localStorage.getItem("we_tg_token") || "").trim();
         const chat = (document.getElementById("cfgTgChat")?.value || localStorage.getItem("we_tg_chat") || "").trim();
         if (!token || !chat) return toast("أدخل التوكن والـ Chat ID أولاً");
         try {
-            const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage?chat_id=${encodeURIComponent(chat)}&text=${encodeURIComponent("اختبار اتصال ميجا نت (MegaNetTracker)")}`);
-            toast(res.ok ? "تم إرسال رسالة الاختبار" : "فشل الإرسال - راجع التوكن");
-        } catch (_) {
-            toast("تعذر الاتصال بتيليجرام");
-        }
+            const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage?chat_id=${encodeURIComponent(chat)}&text=${encodeURIComponent("اختبار اتصال ميجا نت")}`);
+            toast(res.ok ? "تم إرسال رسالة الاختبار" : "فشل الإرسال");
+        } catch (_) { toast("تعذر الاتصال بتيليجرام"); }
     }
-
     function copyBackupFromModal() {
-        const txt = document.getElementById("cfgBak")?.value || "";
-        navigator.clipboard?.writeText(txt);
+        navigator.clipboard?.writeText(document.getElementById("cfgBak")?.value || "");
         toast("تم نسخ النسخة الاحتياطية");
     }
-
     async function restoreBackupFromModal() {
         try {
-            const raw = document.getElementById("cfgBak")?.value || "";
-            const arr = JSON.parse(raw);
-            if (!Array.isArray(arr)) return toast("صيغة JSON يجب أن تكون مصفوفة خطوط");
-            if (!confirm("استبدال بيانات الخطوط في Firebase بالنسخة المكتوبة؟")) return;
-            await fetch(`${dbUrl}/net_tracker_data.json`, {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(arr)
-            });
-            await fetchData();
-            closeModal("infoModal");
-            toast("تمت استعادة الخطوط");
-        } catch (_) {
-            toast("JSON غير صالح");
-        }
+            const arr = JSON.parse(document.getElementById("cfgBak")?.value || "");
+            if (!Array.isArray(arr)) return toast("JSON غير صالح");
+            if (!confirm("استبدال بيانات الخطوط في Firebase؟")) return;
+            await fetch(`${dbUrl}/net_tracker_data.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(arr) });
+            await fetchData(); closeModal("infoModal"); toast("تمت الاستعادة");
+        } catch (_) { toast("JSON غير صالح"); }
     }
 
     async function patchSelected(patch) {
@@ -734,16 +709,14 @@
         const add = Number(prompt("كوتة إضافية (GB):", "2000") || 0);
         if (add <= 0) return;
         await patchSelected({ baseBalance: liveBalance(l) + add, lastSyncTime: Date.now() });
-        logAction(l.name || l.weServiceNumber, `إضافة ${add} GB`);
-        toast("تمت الإضافة");
+        logAction(l.name || l.weServiceNumber, `إضافة ${add} GB`); toast("تمت الإضافة");
     }
     async function earlyRenew() {
         const l = lines[selectedIdx]; if (!l) return;
         const pkg = Number(l.monthlyPackage ?? 250);
         const exp = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
         await patchSelected({ baseBalance: pkg, lastSyncTime: Date.now(), expiryDate: exp, isPaid: false });
-        logAction(l.name || l.weServiceNumber, "تجديد مبكر");
-        toast("تم التجديد");
+        logAction(l.name || l.weServiceNumber, "تجديد مبكر"); toast("تم التجديد");
     }
     async function togglePaid() { const l = lines[selectedIdx]; if (!l) return; await patchSelected({ isPaid: !Boolean(l.isPaid) }); toast("تم التحديث"); }
     async function deleteSelected() {
@@ -784,7 +757,7 @@
 
     fetchData();
     setInterval(renderSettings, 1000);
-    setInterval(fetchData, 60000);
+    setInterval(() => syncNow(false), AUTO_SYNC_MS);
 </script>
 </body>
 </html>
