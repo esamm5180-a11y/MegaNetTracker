@@ -1,814 +1,639 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta name="theme-color" content="#0284c7">
+    <meta name="theme-color" content="#059669">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>منصة إدارة ومتابعة خطوط الإنترنت</title>
+    <title>ميجا نت - متابعة خطوط WE</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <style>
         :root {
-            --bg-body: #030712;
-            --surface-card: #0b1120;
-            --surface-elevated: #111827;
-            --surface-inner: #070d18;
-            --accent: #38bdf8;
-            --accent-gradient: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            --bg-body: #061013;
+            --surface-card: #0c1b20;
+            --surface-inner: #081317;
+            --accent: #34d399;
+            --accent-gradient: linear-gradient(135deg, #059669 0%, #10b981 100%);
             --danger: #ef4444;
-            --danger-bg: rgba(239, 68, 68, 0.12);
+            --danger-bg: rgba(239, 68, 68, 0.14);
             --warning: #f59e0b;
+            --warning-bg: rgba(245, 158, 11, 0.14);
             --success: #10b981;
-            --success-bg: rgba(16, 185, 129, 0.12);
-            --telegram: #0284c7;
-            --text-primary: #f8fafc;
-            --text-secondary: #94a3b8;
-            --border: rgba(255, 255, 255, 0.08);
+            --success-bg: rgba(16, 185, 129, 0.15);
+            --text-primary: #ecfdf5;
+            --text-secondary: #8fb3ad;
+            --border: rgba(52, 211, 153, 0.22);
             --radius-xl: 20px;
-            --radius-md: 12px;
-            --radius-sm: 8px;
+            --radius-md: 14px;
+            --radius-sm: 10px;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
         .mono { font-family: 'JetBrains Mono', monospace !important; }
         body {
             background-color: var(--bg-body);
-            background-image: radial-gradient(at 0% 0%, rgba(2, 132, 199, 0.12) 0px, transparent 45%), radial-gradient(at 100% 100%, rgba(6, 182, 212, 0.08) 0px, transparent 45%);
+            background-image: radial-gradient(at 50% 0%, rgba(16, 185, 129, 0.16) 0px, transparent 55%);
             color: var(--text-primary);
             padding: 14px;
             min-height: 100vh;
         }
-        .app-container { max-width: 840px; margin: 0 auto; }
-        header {
-            background: linear-gradient(180deg, #0e1726 0%, #080d1a 100%);
-            border: 1.5px solid rgba(56, 189, 248, 0.28);
+        .app-container { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+
+        .top-header {
+            background: linear-gradient(180deg, #0f2228 0%, #081317 100%);
+            border: 1.5px solid var(--border);
             border-radius: var(--radius-xl);
-            padding: 16px;
-            margin-bottom: 16px;
-            box-shadow: 0 14px 32px -8px rgba(0, 0, 0, 0.75);
+            padding: 14px 16px;
             display: flex;
-            flex-direction: column;
-            gap: 12px;
+            align-items: center;
+            justify-content: space-between;
         }
-        .header-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-        .brand { display: flex; align-items: center; gap: 12px; }
-        .brand-icon {
-            width: 44px; height: 44px; background: var(--accent-gradient);
-            border-radius: 12px; display: flex; align-items: center; justify-content: center;
-            font-size: 20px; color: white; border: 1px solid rgba(255, 255, 255, 0.15);
+        .btn-gear {
+            width: 42px; height: 42px; border-radius: 12px;
+            background: var(--surface-inner); border: 1px solid var(--border);
+            color: var(--text-primary); font-size: 18px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
         }
-        .brand-meta { display: flex; flex-direction: column; gap: 1px; }
-        .brand-meta h1 { font-size: 19px; font-weight: 800; color: #ffffff; }
-        .brand-note-pill { font-size: 11.5px; color: var(--accent); font-weight: 700; }
-        .brand-lines-counter { font-size: 11px; color: var(--text-secondary); font-weight: 700; margin-top: 1px; }
-        .brand-lines-counter span { color: var(--accent); }
-        .role-pill { font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 8px; display: inline-flex; align-items: center; gap: 4px; }
-        .role-pill.admin { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
-        .role-pill.viewer { background: rgba(56, 189, 248, 0.15); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35); }
-        .header-controls { display: flex; flex-direction: column; gap: 8px; }
-        .control-row { display: flex; gap: 8px; width: 100%; }
-        .btn-search-trigger {
-            background: var(--surface-inner); color: var(--text-primary);
-            border: 1.5px solid rgba(56, 189, 248, 0.35); border-radius: var(--radius-sm);
-            padding: 8px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
-            flex: 1.3; min-width: 0; display: flex; align-items: center; justify-content: space-between;
+        .brand-wrap { display: flex; align-items: center; gap: 12px; text-align: right; }
+        .brand-text h1 { font-size: 20px; font-weight: 900; line-height: 1.1; }
+        .brand-text p { font-size: 12px; color: var(--text-secondary); font-weight: 700; }
+        .brand-wifi {
+            width: 44px; height: 44px; border-radius: 14px;
+            background: var(--accent-gradient); color: #041612;
+            display: flex; align-items: center; justify-content: center; font-size: 20px;
         }
-        .btn {
-            border: none; outline: none; padding: 8px 10px; border-radius: var(--radius-sm);
-            font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex;
-            align-items: center; justify-content: center; gap: 5px; white-space: nowrap;
+
+        .search-box {
+            background: var(--surface-card);
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 10px 14px;
+            display: flex; align-items: center; gap: 10px;
         }
-        .btn:active { transform: scale(0.97); }
-        .btn-flex { flex: 1; }
-        .btn-sync-we { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #fff; border: 1.5px solid #34d399; flex: 1.2; }
-        .btn-sync-report { background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1.5px solid rgba(16, 185, 129, 0.45); flex: 0.9; }
-        .btn-settings { background: rgba(17, 24, 39, 0.85); color: var(--text-primary); border: 1.5px solid rgba(56, 189, 248, 0.38); flex: 0.9; }
-        .btn-pay { background: rgba(3, 105, 161, 0.12); color: #e2e8f0; border: 1.5px solid rgba(56, 189, 248, 0.45); }
-        .btn-pay.paid { background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important; color: #fff !important; border-color: #34d399 !important; }
-        .btn-extra { background: rgba(2, 132, 199, 0.18); color: var(--accent); border: 1.5px solid rgba(56, 189, 248, 0.55); }
-        .btn-early-renew { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1.5px solid rgba(245, 158, 11, 0.55); }
-        .btn-history { background: rgba(245, 158, 11, 0.12); color: #fbbf24; border: 1.5px solid rgba(245, 158, 11, 0.45); }
-        .btn-accent { background: var(--accent-gradient); color: white; border: 1.5px solid rgba(255, 255, 255, 0.25); flex: 1.4; }
-        .btn-action-icon { background: rgba(17, 24, 39, 0.85); color: var(--text-secondary); border: 1.5px solid rgba(56, 189, 248, 0.38); flex: 0.8; }
-        .btn-action-icon.danger { border-color: rgba(239, 68, 68, 0.45); }
-        .alert-hub { display: none; background: var(--danger-bg); border: 1px solid rgba(239, 68, 68, 0.35); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 16px; }
-        .alert-hub.active { display: block; }
-        .alert-hub-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-        .alert-hub-header h4 { color: #fca5a5; font-size: 12.5px; font-weight: 800; }
-        .alert-lines-list { display: flex; flex-direction: column; gap: 6px; }
-        .alert-line-item { background: rgba(3, 7, 18, 0.7); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: var(--radius-sm); padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
-        .alert-tag { font-size: 10.5px; padding: 2px 6px; border-radius: 4px; font-weight: 800; }
-        .alert-tag.gb { background: rgba(239, 68, 68, 0.25); color: #fca5a5; }
-        .alert-tag.days { background: rgba(245, 158, 11, 0.25); color: #fde68a; }
-        .hero-card {
-            background: linear-gradient(180deg, #0e1726 0%, #070d18 100%);
-            border: 1.5px solid rgba(56, 189, 248, 0.32); border-radius: 22px;
-            padding: 18px 16px; margin-bottom: 18px;
+        .search-box input {
+            flex: 1; background: transparent; border: none; outline: none;
+            color: var(--text-primary); font-size: 14px; font-weight: 700;
         }
-        .hero-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
-        .live-chip { background: var(--success-bg); border: 1px solid rgba(16, 185, 129, 0.3); color: #34d399; font-size: 11px; font-weight: 800; padding: 4px 9px; border-radius: 20px; display: inline-flex; align-items: center; gap: 5px; }
-        .live-dot { width: 7px; height: 7px; background: var(--success); border-radius: 50%; }
-        .hero-middle-container { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 8px 0 10px 0; }
-        .hero-balance { display: flex; align-items: baseline; gap: 6px; flex: 1; min-width: 0; overflow: hidden; }
-        .hero-balance .number { font-size: 28px; font-weight: 900; color: #fff; white-space: nowrap; }
-        .hero-balance .unit { font-size: 13px; color: var(--accent); font-weight: 800; }
-        .hero-side-actions { display: flex; flex-direction: column; gap: 6px; width: 124px; flex-shrink: 0; }
-        .hero-side-actions .btn, .hero-side-actions .card-address-badge { width: 100%; display: flex; align-items: center; justify-content: center; border-radius: 8px; padding: 6px 8px; font-size: 11px; font-weight: 800; }
-        .card-address-badge { background: rgba(3, 105, 161, 0.22); border: 1.5px solid #38bdf8; color: #f0f9ff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .progress-container { margin: 14px 0 12px 0; }
-        .progress-header { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; margin-bottom: 6px; }
-        .progress-bar-bg { height: 8px; background: var(--surface-inner); border-radius: 100px; overflow: hidden; }
-        .progress-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #0284c7 0%, #38bdf8 100%); border-radius: 100px; }
-        .hero-details-container { border-top: 1px solid rgba(255, 255, 255, 0.08); padding-top: 12px; display: flex; flex-direction: column; gap: 8px; }
-        .details-line { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: var(--text-secondary); }
-        .stepper-wrap { display: inline-flex; align-items: center; gap: 4px; }
-        .stepper-btn { background: var(--surface-inner); border: 1px solid rgba(255, 255, 255, 0.12); color: #cbd5e1; width: 22px; height: 22px; border-radius: 6px; cursor: pointer; }
-        .clickable-burn { cursor: pointer; border-bottom: 1px dashed rgba(56, 189, 248, 0.5); color: #e2e8f0; }
-        .all-lines-card { background: linear-gradient(180deg, #0e1726 0%, #070d18 100%); border: 1.5px solid rgba(255, 255, 255, 0.12); border-radius: var(--radius-xl); padding: 18px 16px; margin-bottom: 24px; }
-        .all-lines-header { display: flex; justify-content: space-between; align-items: center; cursor: pointer; padding-bottom: 10px; }
-        .sort-toggle-badge { background: rgba(2, 132, 199, 0.15); border: 1px solid rgba(2, 132, 199, 0.35); color: var(--accent); font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 8px; }
-        .sort-selector-bar { display: none; grid-template-columns: 1fr 1fr 1fr; gap: 6px; background: var(--surface-inner); border-radius: var(--radius-md); padding: 6px; margin-bottom: 12px; }
-        .sort-selector-bar.active { display: grid; }
-        .sort-tab-btn { background: transparent; border: none; color: var(--text-secondary); font-size: 11px; font-weight: 800; padding: 7px 4px; border-radius: 6px; cursor: pointer; }
-        .sort-tab-btn.active { background: var(--accent-gradient); color: #fff; }
-        .lines-table { width: 100%; border-collapse: collapse; text-align: right; }
-        .lines-table th { padding: 10px 8px; font-size: 11.5px; color: var(--text-secondary); border-bottom: 1px solid var(--border); }
-        .lines-table td { padding: 10px 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.04); font-size: 12px; }
-        .lines-table tr:hover { background: rgba(255, 255, 255, 0.03); cursor: pointer; }
-        .status-pill { padding: 3px 8px; border-radius: 16px; font-size: 10.5px; font-weight: 800; display: inline-flex; align-items: center; gap: 4px; }
-        .status-pill.safe { background: var(--success-bg); color: #34d399; }
-        .status-pill.danger { background: var(--danger-bg); color: #f87171; }
-        .status-pill.paid-pending { background: rgba(2, 132, 199, 0.15); color: var(--accent); }
-        .modal-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.85); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
+        .count-chip {
+            background: var(--surface-inner); border: 1px solid var(--border);
+            padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; color: var(--accent);
+        }
+
+        .sync-panel {
+            background: linear-gradient(180deg, #0e2026 0%, #081317 100%);
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-xl);
+            padding: 14px;
+            display: flex; flex-direction: column; gap: 10px;
+        }
+        .btn-sync-big {
+            width: 100%; padding: 15px; border-radius: 14px; border: none; cursor: pointer;
+            background: linear-gradient(135deg, #10b981 0%, #047857 100%);
+            color: #fff; font-size: 18px; font-weight: 900;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            box-shadow: 0 10px 24px -8px rgba(16, 185, 129, 0.55);
+        }
+        .btn-sync-big.loading { opacity: 0.7; pointer-events: none; }
+        .sync-caption {
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            font-size: 12px; color: var(--text-secondary); font-weight: 700;
+        }
+        .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .stat-card {
+            background: var(--surface-card); border: 1.5px solid var(--border);
+            border-radius: var(--radius-md); padding: 14px 10px; text-align: center; cursor: pointer;
+        }
+        .stat-card.active { border-color: var(--accent); }
+        .stat-card .num { font-size: 24px; font-weight: 900; line-height: 1.1; }
+        .stat-card .lbl { font-size: 12px; color: var(--text-secondary); font-weight: 700; margin-top: 4px; }
+        .stat-card.ok .num { color: #34d399; }
+        .stat-card.warn .num { color: #fbbf24; }
+        .stat-card.bad .num { color: #f87171; }
+
+        .section-card {
+            background: var(--surface-card); border: 1.5px solid var(--border);
+            border-radius: var(--radius-xl); padding: 14px;
+        }
+        .section-head {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 10px;
+        }
+        .section-title { font-size: 14px; font-weight: 900; color: #fbbf24; display: flex; align-items: center; gap: 6px; }
+        .badge-count {
+            background: var(--warning-bg); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.35);
+            padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 800;
+        }
+
+        .alert-list { display: flex; flex-direction: column; gap: 8px; }
+        .alert-row {
+            background: var(--surface-inner);
+            border: 1.5px solid rgba(245, 158, 11, 0.45);
+            border-radius: 14px; padding: 12px 14px;
+            display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer;
+        }
+        .alert-row.bad { border-color: rgba(239, 68, 68, 0.55); }
+        .alert-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .pill-days {
+            background: rgba(245, 158, 11, 0.18); color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.45); padding: 4px 10px; border-radius: 10px;
+            font-size: 12px; font-weight: 800;
+        }
+        .pill-gb {
+            background: var(--surface-card); color: #fff; border: 1px solid var(--border);
+            padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: 800;
+        }
+        .alert-name { font-size: 15px; font-weight: 900; text-align: right; }
+        .alert-num { font-size: 12px; color: var(--text-secondary); text-align: right; }
+
+        .lines-table { width: 100%; border-collapse: collapse; text-align: right; font-size: 12.5px; }
+        .lines-table th { color: var(--text-secondary); padding: 8px 6px; border-bottom: 1px solid var(--border); }
+        .lines-table td { padding: 9px 6px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .lines-table tr { cursor: pointer; }
+        .lines-table tr:hover { background: rgba(52, 211, 153, 0.06); }
+
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0, 0, 0, 0.84);
+            display: none; align-items: center; justify-content: center; z-index: 1000; padding: 14px;
+        }
         .modal-overlay.active { display: flex; }
-        .app-modal { background: #0b1120; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 20px; width: 100%; max-width: 440px; max-height: 92vh; overflow-y: auto; padding: 22px 20px; }
-        .modal-avatar-wrap { display: flex; justify-content: center; margin-bottom: 14px; position: relative; }
-        .modal-avatar { width: 48px; height: 48px; background: var(--surface-inner); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 14px; display: flex; align-items: center; justify-content: center; color: var(--accent); font-size: 22px; }
-        .modal-close-btn { position: absolute; top: -4px; left: 0; background: var(--surface-inner); border: 1px solid var(--border); width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--text-secondary); cursor: pointer; }
-        .form-row { margin-bottom: 12px; }
-        .form-row label { display: block; font-size: 12px; font-weight: 700; color: #cbd5e1; margin-bottom: 5px; }
-        .form-input { width: 100%; background: var(--surface-inner); border: 1.5px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: #fff; outline: none; }
-        .form-dual-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-        .modal-submit-btn { width: 100%; background: var(--accent-gradient); color: white; border: none; padding: 11px; border-radius: 10px; font-size: 13.5px; font-weight: 800; cursor: pointer; margin-top: 6px; }
-        .settings-section-card { background: var(--surface-inner); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px; margin-bottom: 12px; }
-        .history-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; max-height: 280px; overflow-y: auto; }
-        .history-item { background: var(--surface-inner); border: 1px solid rgba(255, 255, 255, 0.06); border-radius: 8px; padding: 10px 12px; display: flex; justify-content: space-between; align-items: center; }
-        .history-item.extra { border-right: 3px solid var(--accent); }
-        .history-item.renewal { border-right: 3px solid var(--success); }
-        .history-item.payment { border-right: 3px solid #38bdf8; }
-        .history-item.failed { border-right: 3px solid var(--danger); }
-        .toast-notify {
-            position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(100px);
-            background: #0f172a; color: #fff; border: 1px solid var(--accent); padding: 10px 20px;
-            border-radius: 30px; font-size: 12.5px; font-weight: 800; display: flex; align-items: center;
-            gap: 8px; z-index: 2000; opacity: 0; transition: all 0.3s ease; pointer-events: none;
+        .modal-box {
+            background: var(--surface-card); border: 1.5px solid var(--border);
+            border-radius: 20px; width: 100%; max-width: 460px; max-height: 90vh;
+            overflow-y: auto; padding: 18px;
         }
-        .toast-notify.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+        .modal-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .modal-close {
+            background: var(--surface-inner); border: 1px solid var(--border);
+            color: var(--text-primary); width: 32px; height: 32px; border-radius: 50%; cursor: pointer;
+        }
+        .settings-group {
+            background: var(--surface-inner); border: 1px solid var(--border);
+            border-radius: 14px; padding: 12px; margin-bottom: 12px;
+        }
+        .settings-group h4 { font-size: 13px; color: var(--accent); margin-bottom: 10px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .btn-s {
+            padding: 9px 10px; border-radius: 10px; border: 1px solid var(--border);
+            background: var(--surface-card); color: var(--text-primary); font-size: 12px;
+            font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .btn-s.primary { background: var(--accent-gradient); color: #041612; border: none; }
+        .btn-s.danger { border-color: rgba(239,68,68,0.5); color: #fca5a5; }
+        .form-row { margin-bottom: 10px; }
+        .form-row label { display: block; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
+        .form-input {
+            width: 100%; background: var(--surface-card); border: 1px solid var(--border);
+            border-radius: 10px; padding: 9px 11px; color: #fff; font-size: 13px; outline: none;
+        }
+        .toast {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(90px);
+            background: #0b2421; border: 1px solid var(--accent); color: #ecfdf5;
+            padding: 10px 18px; border-radius: 999px; font-size: 12.5px; font-weight: 800;
+            opacity: 0; transition: all 0.25s ease; z-index: 2000;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
     </style>
 </head>
 <body>
-
 <div class="app-container">
-    <header>
-        <div class="header-top">
-            <div class="brand">
-                <div class="brand-icon"><i class="fa-solid fa-wifi"></i></div>
-                <div class="brand-meta">
-                    <div style="display:flex; align-items:center; gap:8px;">
-                        <h1 id="headerTitle">MegaNetTracker</h1>
-                        <span id="roleBadgeIndicator" class="role-pill admin">أدمن (متحكم)</span>
-                    </div>
-                    <div class="brand-note-pill" id="headerNote">مزامنة تلقائية + إشعارات</div>
-                    <div class="brand-lines-counter">إجمالي الخطوط: <span id="totalLinesCounter" class="mono">0</span></div>
-                </div>
+    <header class="top-header">
+        <button type="button" class="btn-gear" onclick="openSettingsModal()" title="الإعدادات">
+            <i class="fa-solid fa-gear"></i>
+        </button>
+        <div class="brand-wrap">
+            <div class="brand-text">
+                <h1>ميجا نت</h1>
+                <p>متابعة خطوط WE</p>
             </div>
-        </div>
-
-        <div class="header-controls">
-            <div class="control-row">
-                <button type="button" class="btn btn-sync-we" onclick="triggerNativeWeSync(false)">
-                    <i class="fa-solid fa-arrows-rotate"></i> <span>مزامنة WE الآن</span>
-                </button>
-                <button type="button" class="btn btn-sync-report" onclick="openSyncReportModal()">
-                    <i class="fa-solid fa-file-lines"></i> <span>تقرير الفحص</span>
-                </button>
-            </div>
-            <div class="control-row">
-                <button type="button" class="btn-search-trigger" id="lineSearchTriggerBtn" onclick="openSearchModal()">
-                    <div style="display: flex; align-items: center; gap: 8px; overflow: hidden;">
-                        <i class="fa-solid fa-magnifying-glass" style="color: var(--accent); font-size: 12px;"></i>
-                        <span id="searchTriggerLabel">اختر الخط...</span>
-                    </div>
-                    <span style="font-size: 10px; background: rgba(255,255,255,0.08); padding: 2px 6px; border-radius: 4px; color: var(--text-secondary);">بحث</span>
-                </button>
-                <button type="button" class="btn btn-history" onclick="openHistoryModal()"><i class="fa-solid fa-clock-rotate-left"></i> <span>السجل</span></button>
-                <button type="button" class="btn btn-settings" onclick="openSettingsModal()"><i class="fa-solid fa-gear"></i> <span>الإعدادات</span></button>
-            </div>
-            <div class="control-row">
-                <button type="button" class="btn btn-accent" onclick="openAddModal()"><i class="fa-solid fa-plus"></i> إضافة خط</button>
-                <button type="button" class="btn btn-action-icon" onclick="openEditModal()"><i class="fa-solid fa-pen-to-square"></i> <span>تعديل</span></button>
-                <button type="button" class="btn btn-action-icon danger" onclick="onDeleteLine()"><i class="fa-solid fa-trash"></i> <span>حذف</span></button>
-            </div>
+            <div class="brand-wifi"><i class="fa-solid fa-wifi"></i></div>
         </div>
     </header>
 
-    <div class="alert-hub" id="alertHubSection">
-        <div class="alert-hub-header">
-            <h4><i class="fa-solid fa-triangle-exclamation"></i> خطوط تتطلب المتابعة فوراً:</h4>
-            <span style="font-size: 11px; color: #fca5a5;" id="alertHubCount">0 خطوط</span>
-        </div>
-        <div class="alert-lines-list" id="alertLinesContainer"></div>
+    <div class="search-box">
+        <i class="fa-solid fa-magnifying-glass" style="color: var(--text-secondary);"></i>
+        <input id="searchInput" type="search" placeholder="ابحث باسم الخط أو الرقم" oninput="render()">
+        <span class="count-chip mono" id="totalChip">0 خط</span>
     </div>
 
-    <div class="hero-card">
-        <div class="hero-top">
-            <div><span class="live-chip"><span class="live-dot"></span> مباشر بالثانية</span></div>
-            <div style="display: flex; gap: 8px; align-items: center;">
-                <span class="live-chip mono" id="heroLineBadge" style="background: rgba(2, 132, 199, 0.15); color: var(--accent); border-color: rgba(2, 132, 199, 0.35); font-weight: 800;">------</span>
-                <span class="live-chip" id="paymentStatusBadge" style="display: none; background: rgba(16, 185, 129, 0.15); color: #34d399;"><i class="fa-solid fa-check-double"></i> تم الدفع</span>
-                <span class="live-chip" id="daysBadge">--</span>
-            </div>
-        </div>
-
-        <div style="color: var(--text-secondary); font-size: 12px; font-weight: 700;">الرصيد الحي المتبقي</div>
-        
-        <div class="hero-middle-container">
-            <div class="hero-balance">
-                <span class="number mono" id="liveBalanceDisplay">0.000</span>
-                <span class="unit">GB</span>
-            </div>
-            <div class="hero-side-actions">
-                <div class="card-address-badge"><i class="fa-solid fa-location-dot"></i> <span id="heroCardAddressText">العنوان</span></div>
-                <button type="button" class="btn btn-extra" onclick="openExtraQuotaModal()"><i class="fa-solid fa-plus-circle"></i> <span>كوتة إضافية</span></button>
-                <button type="button" class="btn btn-early-renew" onclick="triggerEarlyRenewal()"><i class="fa-solid fa-rotate"></i> <span>تجديد مبكر</span></button>
-                <button type="button" class="btn btn-pay" id="paySubscriptionBtn" onclick="togglePaymentStatus()"><i class="fa-solid fa-circle-check"></i> <span id="payBtnLabel">دفع الاشتراك</span></button>
-            </div>
-        </div>
-
-        <div class="progress-container">
-            <div class="progress-header">
-                <span>نسبة الرصيد المتبقي</span>
-                <strong class="mono" id="percentageText" style="color: var(--accent);">0.00%</strong>
-            </div>
-            <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressFillBar"></div></div>
-        </div>
-
-        <div class="hero-details-container">
-            <div class="details-line">
-                <span id="monthlyTotalDisplay" style="font-weight: 800;">الباقة: 0 GB</span>
-                <span style="display: inline-flex; align-items: center; gap: 6px;">
-                    <span id="dailyBurnDisplay" class="clickable-burn" onclick="promptEditDailyRate()">السحب: 0 GB/يوم</span>
-                    <span class="stepper-wrap">
-                        <button type="button" class="stepper-btn" onclick="stepDailyRate(-0.5)">-</button>
-                        <button type="button" class="stepper-btn" onclick="stepDailyRate(+0.5)">+</button>
-                    </span>
-                </span>
-            </div>
-            <div class="details-line">
-                <span id="alertDaysDisplay">حد الأيام: 0 أيام</span>
-                <span id="alertGBDisplay">حد الجيجات: 0 GB</span>
-                <span id="expiryDateDisplay">الانتهاء: --</span>
-            </div>
+    <div class="sync-panel">
+        <button type="button" class="btn-sync-big" id="btnSyncNow" onclick="syncNow()">
+            <i class="fa-solid fa-rotate"></i>
+            <span>مزامنة الآن</span>
+        </button>
+        <div class="sync-caption">
+            <span class="dot"></span>
+            <span id="syncCaptionText">المزامنة من السيرفر - البيانات بتتحدث لوحدها</span>
         </div>
     </div>
 
-    <div class="all-lines-card">
-        <div class="all-lines-header" onclick="toggleSortBar()">
-            <h3><i class="fa-solid fa-list-check" style="color: var(--accent);"></i> <span>حالة جميع الخطوط</span></h3>
-            <div class="sort-toggle-badge"><span id="sortModeLabel">الأعلى سحباً</span></div>
+    <div class="stats-grid">
+        <div class="stat-card bad" id="statBad" onclick="setFilter('bad')">
+            <div class="num mono" id="countBad">0</div>
+            <div class="lbl">منتهية</div>
         </div>
-        <div class="sort-selector-bar" id="sortSelectorBar">
-            <button type="button" class="sort-tab-btn active" id="tab-burn" onclick="changeSortMode('burn')">الأعلى سحباً</button>
-            <button type="button" class="sort-tab-btn" id="tab-gb" onclick="changeSortMode('gb')">قرب انتهاء الجيجات</button>
-            <button type="button" class="sort-tab-btn" id="tab-date" onclick="changeSortMode('date')">قرب انتهاء التاريخ</button>
+        <div class="stat-card warn" id="statWarn" onclick="setFilter('warn')">
+            <div class="num mono" id="countWarn">0</div>
+            <div class="lbl">قربت تخلص</div>
         </div>
-        <div style="overflow-x: auto;">
+        <div class="stat-card ok active" id="statAll" onclick="setFilter('all')">
+            <div class="num mono" id="countOk">0</div>
+            <div class="lbl">فعالة</div>
+        </div>
+    </div>
+
+    <section class="section-card">
+        <div class="section-head">
+            <span class="badge-count mono" id="urgentBadge">0 خط</span>
+            <div class="section-title"><span>قربت تخلص</span><i class="fa-solid fa-bolt"></i></div>
+        </div>
+        <div class="alert-list" id="urgentList"></div>
+    </section>
+
+    <section class="section-card">
+        <div class="section-head">
+            <span style="font-size:11px;color:var(--text-secondary);" id="selectedLineLabel">اضغط على خط للتحكم من الإعدادات</span>
+            <div class="section-title" style="color:var(--accent);"><span>الخطوط</span></div>
+        </div>
+        <div style="overflow-x:auto;">
             <table class="lines-table">
                 <thead>
                     <tr>
-                        <th>الخط</th><th>العنوان</th><th>الرصيد الحي (GB)</th><th>السحب (GB/يوم)</th><th>الأيام</th><th>الاشتراك</th><th>الحالة</th>
+                        <th>الخط</th>
+                        <th>المتبقي</th>
+                        <th>الأيام</th>
+                        <th>الاشتراك</th>
                     </tr>
                 </thead>
-                <tbody id="allLinesTableBody"></tbody>
+                <tbody id="linesTbody"></tbody>
             </table>
         </div>
-    </div>
+    </section>
 </div>
 
-<!-- تقرير مزامنة WE -->
-<div class="modal-overlay" id="syncReportModalOverlay">
-    <div class="app-modal" style="max-width: 460px;">
-        <div class="modal-avatar-wrap">
-            <button type="button" class="modal-close-btn" onclick="closeSyncReportModal()"><i class="fa-solid fa-xmark"></i></button>
-            <div class="modal-avatar" style="color: #34d399;"><i class="fa-solid fa-file-lines"></i></div>
+<!-- الإعدادات الشاملة -->
+<div class="modal-overlay" id="settingsModal">
+    <div class="modal-box">
+        <div class="modal-top">
+            <h3>الإعدادات والعمليات</h3>
+            <button type="button" class="modal-close" onclick="closeModal('settingsModal')"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <h3 style="text-align: center; font-size: 15px; margin-bottom: 4px; font-weight: 800;">تقرير آخر مزامنة مع موقع WE</h3>
-        <div id="syncReportTimeLabel" style="text-align: center; font-size: 11px; color: var(--text-secondary); margin-bottom: 12px;">--</div>
-        <div style="display: flex; gap: 8px; margin-bottom: 12px;">
-            <button type="button" class="btn btn-flex btn-sync-we" onclick="closeSyncReportModal(); triggerNativeWeSync(false);"><i class="fa-solid fa-arrows-rotate"></i> فحص الكل</button>
-            <button type="button" class="btn btn-flex btn-early-renew" onclick="closeSyncReportModal(); triggerNativeWeSync(true);"><i class="fa-solid fa-rotate-right"></i> إعادة الفاشلين</button>
-        </div>
-        <h4 style="font-size: 12.5px; color: #f87171; margin-bottom: 6px;">⚠️ الخطوط التي لم تتحدث:</h4>
-        <div id="syncFailedListContainer" class="history-list" style="max-height: 150px; margin-bottom: 12px;"></div>
-        <h4 style="font-size: 12.5px; color: #34d399; margin-bottom: 6px;">✅ الخطوط المحدّثة بنجاح:</h4>
-        <div id="syncUpdatedListContainer" class="history-list" style="max-height: 180px;"></div>
-    </div>
-</div>
 
-<!-- البحث السريع -->
-<div class="modal-overlay" id="searchLinesModalOverlay">
-    <div class="app-modal" style="max-width: 400px;">
-        <div class="modal-avatar-wrap">
-            <button type="button" class="modal-close-btn" onclick="closeSearchModal()"><i class="fa-solid fa-xmark"></i></button>
-            <div class="modal-avatar"><i class="fa-solid fa-magnifying-glass"></i></div>
-        </div>
-        <h3 style="text-align: center; font-size: 15px; margin-bottom: 12px; font-weight: 800;">البحث واختيار الخط</h3>
-        <div class="form-row"><input type="text" id="linesSearchQuickInput" class="form-input" placeholder="اكتب اسم الخط أو العنوان أو الرقم..." oninput="renderQuickSearchResults(this.value)"></div>
-        <div id="quickSearchResultsList" class="history-list"></div>
-    </div>
-</div>
-
-<!-- السجل -->
-<div class="modal-overlay" id="historyModalOverlay">
-    <div class="app-modal" style="max-width: 450px;">
-        <div class="modal-avatar-wrap">
-            <button type="button" class="modal-close-btn" onclick="closeHistoryModal()"><i class="fa-solid fa-xmark"></i></button>
-            <div class="modal-avatar" style="color: #fbbf24;"><i class="fa-solid fa-clock-rotate-left"></i></div>
-        </div>
-        <h3 style="text-align: center; font-size: 15px; margin-bottom: 4px; font-weight: 800;">سجل الحركات العام</h3>
-        <div class="form-row" style="margin-bottom: 8px;"><select id="historyFilterSelect" class="form-input" onchange="renderGlobalHistoryList(this.value)"></select></div>
-        <div id="historyListContainer" class="history-list"></div>
-        <button type="button" class="btn btn-pay" style="width: 100%; margin-top: 14px; color: var(--danger);" onclick="clearAllHistory()"><i class="fa-solid fa-trash"></i> مسح السجل بالكامل</button>
-    </div>
-</div>
-
-<!-- الإعدادات -->
-<div class="modal-overlay" id="settingsModalOverlay">
-    <div class="app-modal" style="max-width: 440px;">
-        <div class="modal-avatar-wrap">
-            <button type="button" class="modal-close-btn" onclick="closeSettingsModal()"><i class="fa-solid fa-xmark"></i></button>
-            <div class="modal-avatar"><i class="fa-solid fa-gear"></i></div>
-        </div>
-        <h3 style="text-align: center; font-size: 15px; margin-bottom: 14px; font-weight: 800;">إعدادات النظام والأمان</h3>
-        <div class="settings-section-card" style="border: 1.5px solid #10b981;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-                <div>
-                    <strong style="font-size: 13px; color: #34d399;">جهاز التحكم الأساسي (Admin)</strong>
-                    <div style="font-size: 11px; color: var(--text-secondary);">تفعيل صلاحية التعديل والحذف</div>
-                </div>
-                <input type="checkbox" id="adminToggleCheckbox" style="transform: scale(1.4);" onchange="toggleAdminPermission(this.checked)">
+        <div class="settings-group">
+            <h4>إدارة الخط المحدد: <span id="modalSelectedName" style="color:#fff;">--</span></h4>
+            <div class="grid-2" style="margin-bottom:8px;">
+                <button type="button" class="btn-s primary" onclick="closeModal('settingsModal'); openLineForm(-1);"><i class="fa-solid fa-plus"></i> إضافة خط</button>
+                <button type="button" class="btn-s" onclick="closeModal('settingsModal'); openLineForm(selectedIdx);"><i class="fa-solid fa-pen"></i> تعديل الخط</button>
+                <button type="button" class="btn-s" onclick="addExtraQuota()"><i class="fa-solid fa-circle-plus"></i> كوتة إضافية</button>
+                <button type="button" class="btn-s" onclick="earlyRenew()"><i class="fa-solid fa-rotate"></i> تجديد مبكر</button>
+                <button type="button" class="btn-s" onclick="togglePaid()"><i class="fa-solid fa-check-double"></i> حالة الدفع</button>
+                <button type="button" class="btn-s danger" onclick="deleteSelectedLine()"><i class="fa-solid fa-trash"></i> حذف الخط</button>
+            </div>
+            <div class="grid-2">
+                <button type="button" class="btn-s" onclick="openReportModal()"><i class="fa-solid fa-file-lines"></i> تقرير الفحص</button>
+                <button type="button" class="btn-s" onclick="openHistoryModal()"><i class="fa-solid fa-clock-rotate-left"></i> السجل</button>
             </div>
         </div>
-        <div class="settings-section-card">
-            <div class="form-row"><label>رابط قاعدة بيانات Firebase URL</label><input type="text" id="firebaseUrlInput" class="form-input mono"></div>
-            <button type="button" class="modal-submit-btn" onclick="saveCloudSettings()">حفظ رابط السحابة وتحديث البيانات</button>
-        </div>
-        <div class="settings-section-card">
-            <div style="display: flex; gap: 8px; margin-bottom: 10px;">
-                <button type="button" class="btn btn-flex btn-pay" onclick="copyBackupToClipboard()">نسخ البيانات</button>
-                <button type="button" class="btn btn-flex btn-pay" onclick="applyRestoreFromInput()">استعادة المكتوب</button>
+
+        <div class="settings-group">
+            <h4>السحابة والنسخ الاحتياطي</h4>
+            <div class="form-row">
+                <label>رابط Firebase</label>
+                <input type="text" class="form-input mono" id="cfgDbUrl">
             </div>
-            <textarea id="backupDataArea" class="form-input mono" rows="3" placeholder="كود النسخة الاحتياطية"></textarea>
-        </div>
-        <div class="settings-section-card">
-            <div class="form-row"><label>توكن البوت (Bot Token)</label><input type="text" id="tgBotTokenInput" class="form-input mono"></div>
-            <div class="form-row"><label>معرّف المحادثة (Chat ID)</label><input type="text" id="tgChatIdInput" class="form-input mono"></div>
-            <div style="display: flex; gap: 8px; margin-top: 8px;">
-                <button type="button" class="btn btn-flex" style="background: var(--telegram); color: white;" onclick="saveTelegramSettings()">حفظ الربط</button>
-                <button type="button" class="btn btn-flex btn-pay" onclick="testTelegramMessage()">تجربة إرسال</button>
+            <div class="grid-2" style="margin-bottom:8px;">
+                <button type="button" class="btn-s primary" onclick="saveDbUrl()">حفظ الرابط</button>
+                <button type="button" class="btn-s" onclick="copyBackup()">نسخ احتياطي</button>
             </div>
+            <textarea id="cfgBackup" class="form-input mono" rows="2" placeholder="JSON النسخة الاحتياطية"></textarea>
+            <button type="button" class="btn-s" style="width:100%;margin-top:8px;" onclick="restoreBackup()">استعادة النسخة</button>
+        </div>
+
+        <div class="settings-group">
+            <h4>إشعارات تيليجرام</h4>
+            <div class="form-row"><label>Bot Token</label><input type="text" class="form-input mono" id="cfgTgToken"></div>
+            <div class="form-row"><label>Chat ID</label><input type="text" class="form-input mono" id="cfgTgChat"></div>
+            <button type="button" class="btn-s primary" style="width:100%;" onclick="saveTg()">حفظ تيليجرام</button>
         </div>
     </div>
 </div>
 
-<!-- كوتة إضافية -->
-<div class="modal-overlay" id="extraQuotaModalOverlay">
-    <div class="app-modal" style="max-width: 380px;">
-        <div class="modal-avatar-wrap">
-            <button type="button" class="modal-close-btn" onclick="closeExtraQuotaModal()"><i class="fa-solid fa-xmark"></i></button>
-            <div class="modal-avatar"><i class="fa-solid fa-plus-circle"></i></div>
+<!-- إضافة / تعديل خط -->
+<div class="modal-overlay" id="lineFormModal">
+    <div class="modal-box">
+        <div class="modal-top">
+            <h3 id="lineFormTitle">بيانات الخط</h3>
+            <button type="button" class="modal-close" onclick="closeModal('lineFormModal')"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <h3 style="text-align: center; font-size: 15px; margin-bottom: 8px; font-weight: 800;">إضافة كوتة إضافية</h3>
-        <p style="text-align: center; font-size: 12px; color: var(--text-secondary); margin-bottom: 16px;" id="extraModalSubtitle">للخط الحالي</p>
-        <form onsubmit="applyQuickExtraQuota(event)">
-            <div class="form-row"><label>حجم الكوتة (GB)</label><input type="number" step="any" id="quickExtraInput" value="2000" class="form-input" required></div>
-            <button type="submit" class="modal-submit-btn">تنزيل الكوتة وحفظها سحابياً</button>
+        <form onsubmit="saveLineForm(event)">
+            <input type="hidden" id="fIdx" value="-1">
+            <div class="form-row"><label>اسم الخط</label><input class="form-input" id="fName" required></div>
+            <div class="form-row"><label>رقم WE</label><input class="form-input mono" id="fPhone"></div>
+            <div class="form-row"><label>العنوان</label><input class="form-input" id="fAddress"></div>
+            <div class="grid-2">
+                <div class="form-row"><label>الرصيد (GB)</label><input type="number" step="any" class="form-input" id="fBalance" required></div>
+                <div class="form-row"><label>السحب اليومي</label><input type="number" step="any" class="form-input" id="fDaily" required></div>
+            </div>
+            <div class="grid-2">
+                <div class="form-row"><label>الباقة (GB)</label><input type="number" step="any" class="form-input" id="fPkg" value="250" required></div>
+                <div class="form-row"><label>تاريخ الانتهاء</label><input type="date" class="form-input" id="fExp" required></div>
+            </div>
+            <button type="submit" class="btn-s primary" style="width:100%;padding:11px;">حفظ</button>
         </form>
     </div>
 </div>
 
-<!-- إضافة وتعديل الخط -->
-<div class="modal-overlay" id="appModalOverlay">
-    <div class="app-modal">
-        <div class="modal-avatar-wrap">
-            <button type="button" class="modal-close-btn" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
-            <div class="modal-avatar"><i class="fa-solid fa-pen-to-square"></i></div>
+<!-- تقرير / سجل -->
+<div class="modal-overlay" id="infoModal">
+    <div class="modal-box">
+        <div class="modal-top">
+            <h3 id="infoTitle">التفاصيل</h3>
+            <button type="button" class="modal-close" onclick="closeModal('infoModal')"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <h3 id="modalHeading" style="text-align: center; font-size: 15px; margin-bottom: 16px; font-weight: 800;">تعديل بيانات الخط</h3>
-        <form id="lineDataForm" onsubmit="saveLineData(event)">
-            <input type="hidden" id="formIndexKey" value="-1">
-            <div class="form-row"><label>اسم الخط</label><input type="text" id="inputLineName" class="form-input" required></div>
-            <div class="form-row"><label>العنوان</label><input type="text" id="inputLineAddress" class="form-input"></div>
-            <div class="form-row"><label>رقم WE</label><input type="text" id="inputWeServiceNumber" class="form-input mono"></div>
-            <div class="form-row"><label>ملاحظات</label><input type="text" id="inputLineNote" class="form-input"></div>
-            <div class="form-row"><label style="color: var(--accent);">الرصيد الفعلي (GB)</label><input type="number" step="any" id="inputCurrentBalance" class="form-input" required></div>
-            <div class="form-row"><label>السحب اليومي (GB/يوم)</label><input type="number" step="any" id="inputDailyManual" class="form-input" required></div>
-            <div class="form-row"><label>الباقة الشهرية (GB)</label><input type="number" step="any" id="inputMonthlyPackage" class="form-input" required></div>
-            <div class="form-dual-row">
-                <div><label>حد الجيجات (GB)</label><input type="number" step="any" id="inputAlertGB" class="form-input" required></div>
-                <div><label>حد الأيام (يوم)</label><input type="number" id="inputAlertDays" class="form-input" min="1" max="30" required></div>
-            </div>
-            <div class="form-row"><label>تاريخ الانتهاء</label><input type="date" id="inputExpiryDate" class="form-input" required></div>
-            <button type="submit" class="modal-submit-btn">حفظ البيانات</button>
-        </form>
+        <div id="infoBody" style="display:flex;flex-direction:column;gap:8px;font-size:12.5px;"></div>
     </div>
 </div>
 
-<div class="toast-notify" id="toastNotify"><i class="fa-solid fa-circle-info"></i> <span id="toastText"></span></div>
+<div class="toast" id="toast"></div>
 
 <script>
     const DEFAULT_DB = "https://my-net-tracker-default-rtdb.firebaseio.com";
-    let state = {
-        dbUrl: localStorage.getItem("we_db_url") || DEFAULT_DB,
-        isAdmin: localStorage.getItem("we_is_admin") !== "false",
-        lines: [],
-        keys: [],
-        isArray: true,
-        selectedIndex: 0,
-        sortMode: "burn",
-        history: JSON.parse(localStorage.getItem("we_history_log") || "[]")
-    };
+    let dbUrl = localStorage.getItem("we_db_url") || DEFAULT_DB;
+    let lines = [], keys = [], selectedIdx = 0, filterMode = "all";
+    let historyLog = JSON.parse(localStorage.getItem("we_history_log") || "[]");
 
-    function showToast(msg) {
-        const el = document.getElementById("toastNotify");
-        document.getElementById("toastText").textContent = msg;
+    function toast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
         el.classList.add("show");
-        setTimeout(() => el.classList.remove("show"), 2600);
+        setTimeout(() => el.classList.remove("show"), 2400);
+    }
+    function closeModal(id) { document.getElementById(id).classList.remove("active"); }
+
+    function liveBalance(l) {
+        const base = Number(l.baseBalance ?? l.balance ?? 0);
+        const daily = Number(l.dailyManual ?? 0);
+        const lastSync = Number(l.lastSyncTime ?? Date.now());
+        return Math.max(0, base - (Math.max(0, (Date.now() - lastSync) / 86400000) * daily));
+    }
+    function daysLeft(l) {
+        if (!l.expiryDate) return 999;
+        return Math.ceil((new Date(l.expiryDate + "T23:59:59").getTime() - Date.now()) / 86400000);
+    }
+    function logAction(name, note) {
+        historyLog.unshift({ name, note, at: new Date().toLocaleString("ar-EG") });
+        historyLog = historyLog.slice(0, 100);
+        localStorage.setItem("we_history_log", JSON.stringify(historyLog));
     }
 
-    function getLiveBalance(line) {
-        const base = Number(line.baseBalance ?? line.balance ?? 0);
-        const daily = Number(line.dailyManual ?? 0);
-        const lastSync = Number(line.lastSyncTime ?? Date.now());
-        const daysElapsed = Math.max(0, (Date.now() - lastSync) / 86400000);
-        return Math.max(0, base - (daysElapsed * daily));
-    }
-
-    function getDaysLeft(line) {
-        if (!line.expiryDate) return 999;
-        const diff = (new Date(line.expiryDate + "T23:59:59").getTime() - Date.now()) / 86400000;
-        return Math.ceil(diff);
-    }
-
-    function addHistory(type, lineName, note) {
-        state.history.unshift({ type, lineName, note, time: new Date().toLocaleString("ar-EG") });
-        state.history = state.history.slice(0, 120);
-        localStorage.setItem("we_history_log", JSON.stringify(state.history));
-    }
-
-    async function fetchFirebaseData() {
+    async function fetchData() {
         try {
-            const res = await fetch(`${state.dbUrl}/net_tracker_data.json?nocache=${Date.now()}`);
-            const data = await res.json();
-            if (!data) { state.lines = []; state.keys = []; renderAll(); return; }
+            const r = await fetch(`${dbUrl}/net_tracker_data.json?nocache=${Date.now()}`);
+            const data = await r.json();
+            if (!data) { lines = []; keys = []; render(); return; }
             if (Array.isArray(data)) {
-                state.isArray = true;
-                state.keys = data.map((_, i) => String(i));
-                state.lines = data.filter(Boolean);
+                keys = data.map((_, i) => String(i));
+                lines = data.filter(Boolean);
             } else {
-                state.isArray = false;
-                state.keys = Object.keys(data);
-                state.lines = state.keys.map(k => data[k]).filter(Boolean);
+                keys = Object.keys(data);
+                lines = keys.map(k => data[k]).filter(Boolean);
             }
-            if (state.selectedIndex >= state.lines.length) state.selectedIndex = 0;
-            renderAll();
-        } catch (e) {
-            showToast("تعذر تحميل البيانات من Firebase");
-        }
+            if (selectedIdx >= lines.length) selectedIdx = 0;
+            render();
+        } catch (_) {}
     }
 
-    async function patchLine(idx, patchObj) {
-        const key = state.keys[idx];
-        if (!key) return;
-        try {
-            await fetch(`${state.dbUrl}/net_tracker_data/${key}.json`, {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(patchObj)
-            });
-            await fetchFirebaseData();
-        } catch (e) {
-            showToast("فشل حفظ التعديل سحابياً");
-        }
+    function setFilter(mode) {
+        filterMode = mode;
+        document.getElementById("statAll").classList.toggle("active", mode === "all");
+        document.getElementById("statWarn").classList.toggle("active", mode === "warn");
+        document.getElementById("statBad").classList.toggle("active", mode === "bad");
+        render();
     }
 
-    function renderAll() {
-        document.getElementById("totalLinesCounter").textContent = state.lines.length;
-        const roleEl = document.getElementById("roleBadgeIndicator");
-        roleEl.className = `role-pill ${state.isAdmin ? "admin" : "viewer"}`;
-        roleEl.textContent = state.isAdmin ? "أدمن (متحكم)" : "مشاهد";
+    function render() {
+        const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+        const enriched = lines.map((l, idx) => ({
+            l, idx,
+            bal: liveBalance(l),
+            days: daysLeft(l),
+            gbAlert: Number(l.alertGB ?? 15),
+            dayAlert: Number(l.alertDays ?? 5)
+        }));
 
-        renderAlerts();
-        renderHero();
-        renderTable();
-    }
+        const expiredCount = enriched.filter(x => x.bal <= 0 || x.days <= 0).length;
+        const warnCount = enriched.filter(x => x.bal > 0 && x.days > 0 && (x.bal <= x.gbAlert || x.days <= x.dayAlert)).length;
+        const activeCount = Math.max(0, lines.length - expiredCount - warnCount);
 
-    function renderAlerts() {
-        const alerts = [];
-        state.lines.forEach((l, i) => {
-            const bal = getLiveBalance(l);
-            const days = getDaysLeft(l);
-            const gbLim = Number(l.alertGB ?? 15);
-            const dayLim = Number(l.alertDays ?? 5);
-            if (bal <= gbLim || days <= dayLim) {
-                alerts.push({ idx: i, name: l.name || l.weServiceNumber || "خط", bal, days, gbFlag: bal <= gbLim, dayFlag: days <= dayLim });
-            }
-        });
-        const hub = document.getElementById("alertHubSection");
-        const list = document.getElementById("alertLinesContainer");
-        document.getElementById("alertHubCount").textContent = `${alerts.length} خطوط`;
-        if (!alerts.length) { hub.classList.remove("active"); return; }
-        hub.classList.add("active");
-        list.innerHTML = alerts.map(a => `
-            <div class="alert-line-item" onclick="selectLine(${a.idx})">
-                <strong>${a.name}</strong>
-                <div style="display:flex;gap:6px;">
-                    ${a.gbFlag ? `<span class="alert-tag gb">${a.bal.toFixed(1)} GB</span>` : ""}
-                    ${a.dayFlag ? `<span class="alert-tag days">${a.days} يوم</span>` : ""}
+        document.getElementById("totalChip").textContent = `${lines.length} خط`;
+        document.getElementById("countBad").textContent = expiredCount;
+        document.getElementById("countWarn").textContent = warnCount;
+        document.getElementById("countOk").textContent = activeCount;
+
+        const urgent = enriched.filter(x => x.bal <= x.gbAlert || x.days <= x.dayAlert);
+        document.getElementById("urgentBadge").textContent = `${urgent.length} خط`;
+        document.getElementById("urgentList").innerHTML = urgent.length ? urgent.map(x => `
+            <div class="alert-row ${x.bal <= 0 || x.days <= 0 ? "bad" : ""}" onclick="pickLine(${x.idx})">
+                <div class="alert-pills">
+                    <span class="pill-days mono">باقي ${x.days < 999 ? x.days : "-"} يوم</span>
+                    <span class="pill-gb mono">${x.bal.toFixed(2)} GB</span>
+                </div>
+                <div>
+                    <div class="alert-name">${x.l.name || x.l.weServiceNumber || "خط"}</div>
+                    <div class="alert-num mono">${x.l.weServiceNumber || ""}</div>
                 </div>
             </div>
+        `).join("") : `<div style="color:var(--text-secondary);font-size:12.5px;text-align:center;padding:8px;">لا توجد خطوط قريبة من الانتهاء</div>`;
+
+        const filtered = enriched.filter(x => {
+            const matchQ = !q || `${x.l.name || ""} ${x.l.weServiceNumber || ""} ${x.l.address || ""}`.toLowerCase().includes(q);
+            if (!matchQ) return false;
+            if (filterMode === "bad") return x.bal <= 0 || x.days <= 0;
+            if (filterMode === "warn") return x.bal > 0 && x.days > 0 && (x.bal <= x.gbAlert || x.days <= x.dayAlert);
+            return true;
+        });
+
+        document.getElementById("linesTbody").innerHTML = filtered.map(x => `
+            <tr onclick="pickLine(${x.idx})" style="${x.idx === selectedIdx ? "background:rgba(52,211,153,0.12);" : ""}">
+                <td><strong>${x.l.name || x.l.weServiceNumber || "-"}</strong></td>
+                <td class="mono">${x.bal.toFixed(1)} GB</td>
+                <td class="mono">${x.days < 999 ? x.days : "-"}</td>
+                <td>${x.l.isPaid ? "مدفوع" : "مستحق"}</td>
+            </tr>
         `).join("");
+
+        const cur = lines[selectedIdx];
+        document.getElementById("selectedLineLabel").textContent = cur ? `المحدد: ${cur.name || cur.weServiceNumber}` : "لا يوجد خط";
     }
 
-    function renderHero() {
-        const line = state.lines[state.selectedIndex];
-        if (!line) return;
-        const bal = getLiveBalance(line);
-        const pkg = Number(line.monthlyPackage ?? 250) || 250;
-        const pct = Math.max(0, Math.min(100, (bal / pkg) * 100));
-        const days = getDaysLeft(line);
-
-        document.getElementById("searchTriggerLabel").textContent = line.name || line.weServiceNumber || "خط";
-        document.getElementById("heroLineBadge").textContent = line.weServiceNumber || "------";
-        document.getElementById("heroCardAddressText").textContent = line.address || "العنوان";
-        document.getElementById("liveBalanceDisplay").textContent = bal.toFixed(3);
-        document.getElementById("percentageText").textContent = `${pct.toFixed(2)}%`;
-        document.getElementById("progressFillBar").style.width = `${pct}%`;
-        document.getElementById("monthlyTotalDisplay").textContent = `الباقة: ${pkg} GB`;
-        document.getElementById("dailyBurnDisplay").textContent = `السحب: ${Number(line.dailyManual ?? 0)} GB/يوم`;
-        document.getElementById("alertDaysDisplay").textContent = `حد الأيام: ${Number(line.alertDays ?? 5)} أيام`;
-        document.getElementById("alertGBDisplay").textContent = `حد الجيجات: ${Number(line.alertGB ?? 15)} GB`;
-        document.getElementById("expiryDateDisplay").textContent = `الانتهاء: ${line.expiryDate || "--"}`;
-        document.getElementById("daysBadge").textContent = days < 999 ? `${days} يوم` : "--";
-
-        const paid = Boolean(line.isPaid);
-        const payBtn = document.getElementById("paySubscriptionBtn");
-        payBtn.classList.toggle("paid", paid);
-        document.getElementById("payBtnLabel").textContent = paid ? "مدفوع" : "دفع الاشتراك";
-        document.getElementById("paymentStatusBadge").style.display = paid ? "inline-flex" : "none";
+    function pickLine(idx) {
+        selectedIdx = idx;
+        render();
+        toast(`تم تحديد: ${lines[idx]?.name || "خط"}`);
     }
 
-    function renderTable() {
-        const tbody = document.getElementById("allLinesTableBody");
-        const rows = state.lines.map((l, idx) => ({ l, idx, bal: getLiveBalance(l), burn: Number(l.dailyManual ?? 0), days: getDaysLeft(l) }));
-        if (state.sortMode === "burn") rows.sort((a, b) => b.burn - a.burn);
-        else if (state.sortMode === "gb") rows.sort((a, b) => a.bal - b.bal);
-        else rows.sort((a, b) => a.days - b.days);
-
-        tbody.innerHTML = rows.map(({ l, idx, bal, burn, days }) => {
-            const danger = bal <= Number(l.alertGB ?? 15) || days <= Number(l.alertDays ?? 5);
-            return `
-                <tr onclick="selectLine(${idx})">
-                    <td><strong>${l.name || l.weServiceNumber || "-"}</strong></td>
-                    <td>${l.address || "-"}</td>
-                    <td class="mono">${bal.toFixed(1)}</td>
-                    <td class="mono">${burn}</td>
-                    <td class="mono">${days < 999 ? days : "-"}</td>
-                    <td><span class="status-pill ${l.isPaid ? "safe" : "paid-pending"}">${l.isPaid ? "مدفوع" : "مستحق"}</span></td>
-                    <td><span class="status-pill ${danger ? "danger" : "safe"}">${danger ? "تنبيه" : "مستقر"}</span></td>
-                </tr>
-            `;
-        }).join("");
-    }
-
-    function selectLine(idx) { state.selectedIndex = idx; renderAll(); closeSearchModal(); }
-    function toggleSortBar() { document.getElementById("sortSelectorBar").classList.toggle("active"); }
-    function changeSortMode(mode) {
-        state.sortMode = mode;
-        ["burn", "gb", "date"].forEach(m => document.getElementById(`tab-${m}`).classList.toggle("active", m === mode));
-        const labels = { burn: "الأعلى سحباً", gb: "قرب انتهاء الجيجات", date: "قرب انتهاء التاريخ" };
-        document.getElementById("sortModeLabel").textContent = labels[mode];
-        renderTable();
-    }
-
-    function triggerNativeWeSync(retryFailedOnly) {
+    function syncNow() {
+        const btn = document.getElementById("btnSyncNow");
+        btn.classList.add("loading");
+        document.getElementById("syncCaptionText").textContent = "جاري مزامنة الخطوط...";
         if (window.AndroidBridge && typeof window.AndroidBridge.triggerManualSync === "function") {
-            window.AndroidBridge.triggerManualSync(Boolean(retryFailedOnly));
-            showToast("تم بدء مزامنة WE في الخلفية");
-        } else {
-            fetchFirebaseData();
-            showToast("تم تحديث البيانات من Firebase");
+            window.AndroidBridge.triggerManualSync(false);
         }
+        setTimeout(async () => {
+            await fetchData();
+            btn.classList.remove("loading");
+            document.getElementById("syncCaptionText").textContent = "المزامنة من السيرفر - البيانات بتتحدث لوحدها";
+            toast("تم تحديث البيانات");
+        }, 1800);
     }
-
-    function openSyncReportModal() {
-        const raw = localStorage.getItem("LAST_REPORT_JSON");
-        const failedEl = document.getElementById("syncFailedListContainer");
-        const updatedEl = document.getElementById("syncUpdatedListContainer");
-        if (!raw) {
-            document.getElementById("syncReportTimeLabel").textContent = "لا يوجد تقرير محفوظ بعد";
-            failedEl.innerHTML = `<div class="history-item failed"><span>لا توجد بيانات</span></div>`;
-            updatedEl.innerHTML = "";
-        } else {
-            const rep = JSON.parse(raw);
-            document.getElementById("syncReportTimeLabel").textContent = rep.time || "--";
-            const upd = rep.updated || [];
-            updatedEl.innerHTML = upd.length ? upd.map(u => `<div class="history-item renewal"><span>${u.name || u.phone}</span><strong class="mono">${u.balance} GB</strong></div>`).join("") : `<div class="history-item"><span>لا يوجد</span></div>`;
-            failedEl.innerHTML = `<div class="history-item failed"><span>تم تحديث ${upd.length} خط</span></div>`;
-        }
-        document.getElementById("syncReportModalOverlay").classList.add("active");
-    }
-    function closeSyncReportModal() { document.getElementById("syncReportModalOverlay").classList.remove("active"); }
-
-    function openSearchModal() { document.getElementById("searchLinesModalOverlay").classList.add("active"); renderQuickSearchResults(""); }
-    function closeSearchModal() { document.getElementById("searchLinesModalOverlay").classList.remove("active"); }
-    function renderQuickSearchResults(q) {
-        const term = (q || "").trim().toLowerCase();
-        const box = document.getElementById("quickSearchResultsList");
-        const list = state.lines.map((l, idx) => ({ l, idx })).filter(({ l }) => !term || `${l.name || ""} ${l.address || ""} ${l.weServiceNumber || ""}`.toLowerCase().includes(term));
-        box.innerHTML = list.map(({ l, idx }) => `<div class="history-item" style="cursor:pointer" onclick="selectLine(${idx})"><span><strong>${l.name || l.weServiceNumber}</strong><br><small style="color:var(--text-secondary)">${l.address || ""}</small></span><span class="mono">${getLiveBalance(l).toFixed(1)} GB</span></div>`).join("");
-    }
-
-    function openHistoryModal() {
-        const sel = document.getElementById("historyFilterSelect");
-        const names = [...new Set(state.history.map(h => h.lineName).filter(Boolean))];
-        sel.innerHTML = `<option value="">كل الخطوط</option>` + names.map(n => `<option value="${n}">${n}</option>`).join("");
-        renderGlobalHistoryList("");
-        document.getElementById("historyModalOverlay").classList.add("active");
-    }
-    function closeHistoryModal() { document.getElementById("historyModalOverlay").classList.remove("active"); }
-    function renderGlobalHistoryList(filterName) {
-        const list = state.history.filter(h => !filterName || h.lineName === filterName);
-        document.getElementById("historyListContainer").innerHTML = list.length ? list.map(h => `<div class="history-item ${h.type || ""}"><div><strong>${h.lineName}</strong><div style="font-size:11.5px;color:var(--text-secondary)">${h.note}</div></div><small class="mono">${h.time}</small></div>`).join("") : `<div class="history-item"><span>السجل فارغ</span></div>`;
-    }
-    function clearAllHistory() { state.history = []; localStorage.removeItem("we_history_log"); renderGlobalHistoryList(""); showToast("تم مسح السجل"); }
 
     function openSettingsModal() {
-        document.getElementById("adminToggleCheckbox").checked = state.isAdmin;
-        document.getElementById("firebaseUrlInput").value = state.dbUrl;
-        document.getElementById("tgBotTokenInput").value = localStorage.getItem("we_tg_token") || "";
-        document.getElementById("tgChatIdInput").value = localStorage.getItem("we_tg_chat") || "";
-        document.getElementById("backupDataArea").value = JSON.stringify(state.lines);
-        document.getElementById("settingsModalOverlay").classList.add("active");
+        const cur = lines[selectedIdx];
+        document.getElementById("modalSelectedName").textContent = cur ? (cur.name || cur.weServiceNumber) : "--";
+        document.getElementById("cfgDbUrl").value = dbUrl;
+        document.getElementById("cfgTgToken").value = localStorage.getItem("we_tg_token") || "";
+        document.getElementById("cfgTgChat").value = localStorage.getItem("we_tg_chat") || "";
+        document.getElementById("cfgBackup").value = JSON.stringify(lines);
+        document.getElementById("settingsModal").classList.add("active");
     }
-    function closeSettingsModal() { document.getElementById("settingsModalOverlay").classList.remove("active"); }
-    function toggleAdminPermission(v) { state.isAdmin = v; localStorage.setItem("we_is_admin", String(v)); renderAll(); }
-    function saveCloudSettings() {
-        const u = document.getElementById("firebaseUrlInput").value.trim().replace(/\/+$/, "");
+
+    function saveDbUrl() {
+        const u = document.getElementById("cfgDbUrl").value.trim().replace(/\/+$/, "");
         if (!u) return;
-        state.dbUrl = u;
+        dbUrl = u;
         localStorage.setItem("we_db_url", u);
-        fetchFirebaseData();
-        showToast("تم حفظ رابط السحابة");
+        fetchData();
+        toast("تم حفظ رابط Firebase");
     }
-    function copyBackupToClipboard() { navigator.clipboard?.writeText(document.getElementById("backupDataArea").value); showToast("تم النسخ"); }
-    async function applyRestoreFromInput() {
+    function copyBackup() { navigator.clipboard?.writeText(document.getElementById("cfgBackup").value); toast("تم النسخ"); }
+    async function restoreBackup() {
         try {
-            const arr = JSON.parse(document.getElementById("backupDataArea").value);
+            const arr = JSON.parse(document.getElementById("cfgBackup").value);
             if (!Array.isArray(arr)) return;
-            await fetch(`${state.dbUrl}/net_tracker_data.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(arr) });
-            await fetchFirebaseData();
-            showToast("تمت الاستعادة");
-        } catch (e) { showToast("JSON غير صالح"); }
+            await fetch(`${dbUrl}/net_tracker_data.json`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(arr) });
+            await fetchData();
+            toast("تمت الاستعادة");
+        } catch (_) { toast("JSON غير صالح"); }
     }
-    function saveTelegramSettings() {
-        localStorage.setItem("we_tg_token", document.getElementById("tgBotTokenInput").value.trim());
-        localStorage.setItem("we_tg_chat", document.getElementById("tgChatIdInput").value.trim());
-        showToast("تم حفظ إعدادات تيليجرام");
-    }
-    async function testTelegramMessage() {
-        const t = localStorage.getItem("we_tg_token") || "";
-        const c = localStorage.getItem("we_tg_chat") || "";
-        if (!t || !c) return showToast("أدخل التوكن والـ Chat ID أولاً");
-        await fetch(`https://api.telegram.org/bot${t}/sendMessage?chat_id=${c}&text=${encodeURIComponent("اختبار اتصال MegaNetTracker")}`);
-        showToast("تم إرسال رسالة الاختبار");
+    function saveTg() {
+        localStorage.setItem("we_tg_token", document.getElementById("cfgTgToken").value.trim());
+        localStorage.setItem("we_tg_chat", document.getElementById("cfgTgChat").value.trim());
+        toast("تم حفظ تيليجرام");
     }
 
-    function openExtraQuotaModal() {
-        const l = state.lines[state.selectedIndex];
-        if (!l) return;
-        document.getElementById("extraModalSubtitle").textContent = `للخط: ${l.name || l.weServiceNumber}`;
-        document.getElementById("extraQuotaModalOverlay").classList.add("active");
-    }
-    function closeExtraQuotaModal() { document.getElementById("extraQuotaModalOverlay").classList.remove("active"); }
-    async function applyQuickExtraQuota(e) {
-        e.preventDefault();
-        const l = state.lines[state.selectedIndex];
-        if (!l) return;
-        const addGb = Number(document.getElementById("quickExtraInput").value || 0);
-        const newBal = getLiveBalance(l) + addGb;
-        await patchLine(state.selectedIndex, { baseBalance: newBal, lastSyncTime: Date.now() });
-        addHistory("extra", l.name || l.weServiceNumber, `إضافة كوتة ${addGb} GB`);
-        closeExtraQuotaModal();
-        showToast("تمت إضافة الكوتة");
+    async function patchSelected(patch) {
+        const k = keys[selectedIdx];
+        if (!k) return;
+        await fetch(`${dbUrl}/net_tracker_data/${k}.json`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) });
+        await fetchData();
     }
 
-    async function triggerEarlyRenewal() {
-        const l = state.lines[state.selectedIndex];
-        if (!l) return;
+    async function addExtraQuota() {
+        const l = lines[selectedIdx]; if (!l) return;
+        const add = Number(prompt("أدخل الكوتة الإضافية (GB):", "2000") || 0);
+        if (add <= 0) return;
+        await patchSelected({ baseBalance: liveBalance(l) + add, lastSyncTime: Date.now() });
+        logAction(l.name || l.weServiceNumber, `إضافة ${add} GB`);
+        toast("تمت الإضافة");
+    }
+    async function earlyRenew() {
+        const l = lines[selectedIdx]; if (!l) return;
         const pkg = Number(l.monthlyPackage ?? 250);
-        const nextDate = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
-        await patchLine(state.selectedIndex, { baseBalance: pkg, lastSyncTime: Date.now(), expiryDate: nextDate, isPaid: false });
-        addHistory("renewal", l.name || l.weServiceNumber, `تجديد مبكر (${pkg} GB)`);
-        showToast("تم التجديد المبكر");
+        const exp = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+        await patchSelected({ baseBalance: pkg, lastSyncTime: Date.now(), expiryDate: exp, isPaid: false });
+        logAction(l.name || l.weServiceNumber, "تجديد مبكر");
+        toast("تم التجديد");
+    }
+    async function togglePaid() {
+        const l = lines[selectedIdx]; if (!l) return;
+        await patchSelected({ isPaid: !Boolean(l.isPaid) });
+        toast("تم تحديث حالة الدفع");
+    }
+    async function deleteSelectedLine() {
+        const k = keys[selectedIdx]; if (!k || !confirm("حذف الخط المحدد؟")) return;
+        await fetch(`${dbUrl}/net_tracker_data/${k}.json`, { method: "DELETE" });
+        closeModal("settingsModal");
+        await fetchData();
+        toast("تم الحذف");
     }
 
-    async function togglePaymentStatus() {
-        const l = state.lines[state.selectedIndex];
-        if (!l) return;
-        const nextPaid = !Boolean(l.isPaid);
-        await patchLine(state.selectedIndex, { isPaid: nextPaid });
-        addHistory("payment", l.name || l.weServiceNumber, nextPaid ? "تأكيد دفع الاشتراك" : "إلغاء حالة الدفع");
+    function openLineForm(idx) {
+        document.getElementById("fIdx").value = String(idx);
+        if (idx >= 0 && lines[idx]) {
+            const l = lines[idx];
+            document.getElementById("lineFormTitle").textContent = "تعديل خط";
+            document.getElementById("fName").value = l.name || "";
+            document.getElementById("fPhone").value = l.weServiceNumber || "";
+            document.getElementById("fAddress").value = l.address || "";
+            document.getElementById("fBalance").value = liveBalance(l).toFixed(2);
+            document.getElementById("fDaily").value = l.dailyManual ?? 0;
+            document.getElementById("fPkg").value = l.monthlyPackage ?? 250;
+            document.getElementById("fExp").value = l.expiryDate || "";
+        } else {
+            document.getElementById("lineFormTitle").textContent = "إضافة خط";
+            document.getElementById("fName").value = "";
+            document.getElementById("fPhone").value = "";
+            document.getElementById("fAddress").value = "";
+            document.getElementById("fBalance").value = "250";
+            document.getElementById("fDaily").value = "5";
+            document.getElementById("fPkg").value = "250";
+            document.getElementById("fExp").value = "";
+        }
+        document.getElementById("lineFormModal").classList.add("active");
     }
 
-    function stepDailyRate(delta) {
-        const l = state.lines[state.selectedIndex];
-        if (!l) return;
-        const next = Math.max(0, Number(l.dailyManual ?? 0) + delta);
-        patchLine(state.selectedIndex, { dailyManual: next });
-    }
-
-    function promptEditDailyRate() {
-        const l = state.lines[state.selectedIndex];
-        if (!l) return;
-        const val = prompt("أدخل السحب اليومي (GB/يوم):", String(l.dailyManual ?? 0));
-        if (val !== null && !Number.isNaN(Number(val))) patchLine(state.selectedIndex, { dailyManual: Number(val) });
-    }
-
-    function openAddModal() {
-        document.getElementById("modalHeading").textContent = "إضافة خط جديد";
-        document.getElementById("formIndexKey").value = "-1";
-        document.getElementById("lineDataForm").reset();
-        document.getElementById("appModalOverlay").classList.add("active");
-    }
-
-    function openEditModal() {
-        const l = state.lines[state.selectedIndex];
-        if (!l) return;
-        document.getElementById("modalHeading").textContent = "تعديل بيانات الخط";
-        document.getElementById("formIndexKey").value = String(state.selectedIndex);
-        document.getElementById("inputLineName").value = l.name || "";
-        document.getElementById("inputLineAddress").value = l.address || "";
-        document.getElementById("inputWeServiceNumber").value = l.weServiceNumber || "";
-        document.getElementById("inputLineNote").value = l.note || "";
-        document.getElementById("inputCurrentBalance").value = getLiveBalance(l).toFixed(2);
-        document.getElementById("inputDailyManual").value = l.dailyManual ?? 0;
-        document.getElementById("inputMonthlyPackage").value = l.monthlyPackage ?? 250;
-        document.getElementById("inputAlertGB").value = l.alertGB ?? 15;
-        document.getElementById("inputAlertDays").value = l.alertDays ?? 5;
-        document.getElementById("inputExpiryDate").value = l.expiryDate || "";
-        document.getElementById("appModalOverlay").classList.add("active");
-    }
-
-    function closeModal() { document.getElementById("appModalOverlay").classList.remove("active"); }
-
-    async function saveLineData(e) {
+    async function saveLineForm(e) {
         e.preventDefault();
-        const idx = Number(document.getElementById("formIndexKey").value);
+        const idx = Number(document.getElementById("fIdx").value);
         const payload = {
-            name: document.getElementById("inputLineName").value.trim(),
-            address: document.getElementById("inputLineAddress").value.trim(),
-            weServiceNumber: document.getElementById("inputWeServiceNumber").value.trim(),
-            note: document.getElementById("inputLineNote").value.trim(),
-            baseBalance: Number(document.getElementById("inputCurrentBalance").value),
-            dailyManual: Number(document.getElementById("inputDailyManual").value),
-            monthlyPackage: Number(document.getElementById("inputMonthlyPackage").value),
-            alertGB: Number(document.getElementById("inputAlertGB").value),
-            alertDays: Number(document.getElementById("inputAlertDays").value),
-            expiryDate: document.getElementById("inputExpiryDate").value,
+            name: document.getElementById("fName").value.trim(),
+            weServiceNumber: document.getElementById("fPhone").value.trim(),
+            address: document.getElementById("fAddress").value.trim(),
+            baseBalance: Number(document.getElementById("fBalance").value),
+            dailyManual: Number(document.getElementById("fDaily").value),
+            monthlyPackage: Number(document.getElementById("fPkg").value),
+            expiryDate: document.getElementById("fExp").value,
             lastSyncTime: Date.now()
         };
         if (idx >= 0) {
-            await patchLine(idx, payload);
+            await patchSelected(payload);
         } else {
-            await fetch(`${state.dbUrl}/net_tracker_data.json`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-            await fetchFirebaseData();
+            await fetch(`${dbUrl}/net_tracker_data.json`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+            await fetchData();
         }
-        closeModal();
-        showToast("تم حفظ بيانات الخط");
+        closeModal("lineFormModal");
+        toast("تم الحفظ");
     }
 
-    async function onDeleteLine() {
-        const key = state.keys[state.selectedIndex];
-        if (!key || !confirm("حذف الخط الحالي؟")) return;
-        await fetch(`${state.dbUrl}/net_tracker_data/${key}.json`, { method: "DELETE" });
-        await fetchFirebaseData();
-        showToast("تم حذف الخط");
+    function openReportModal() {
+        closeModal("settingsModal");
+        document.getElementById("infoTitle").textContent = "تقرير آخر فحص";
+        const raw = localStorage.getItem("LAST_REPORT_JSON");
+        if (!raw) {
+            document.getElementById("infoBody").innerHTML = "<div>لا يوجد تقرير محفوظ بعد</div>";
+        } else {
+            const rep = JSON.parse(raw);
+            const list = rep.updated || [];
+            document.getElementById("infoBody").innerHTML =
+                `<div>الوقت: <span class="mono">${rep.time || "--"}</span></div>` +
+                list.map(u => `<div class="settings-group" style="margin:0;">${u.name || u.phone} — <strong class="mono">${u.balance} GB</strong></div>`).join("");
+        }
+        document.getElementById("infoModal").classList.add("active");
     }
 
-    fetchFirebaseData();
-    setInterval(() => renderHero(), 1000);
+    function openHistoryModal() {
+        closeModal("settingsModal");
+        document.getElementById("infoTitle").textContent = "سجل الحركات";
+        document.getElementById("infoBody").innerHTML = historyLog.length
+            ? historyLog.map(h => `<div class="settings-group" style="margin:0;"><strong>${h.name}</strong>: ${h.note}<br><small class="mono">${h.at}</small></div>`).join("")
+            : "<div>السجل فارغ</div>";
+        document.getElementById("infoModal").classList.add("active");
+    }
+
+    fetchData();
+    setInterval(fetchData, 60000);
 </script>
 </body>
 </html>
