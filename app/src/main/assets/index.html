@@ -368,6 +368,10 @@
                 <div class="form-row"><label>الباقة (GB)</label><input type="number" step="any" class="form-input" id="fPkg" value="250" required></div>
                 <div class="form-row"><label>تاريخ الانتهاء</label><input type="date" class="form-input" id="fExp" required></div>
             </div>
+            <div class="grid-2">
+                <div class="form-row"><label>حد التنبيه (GB)</label><input type="number" step="any" class="form-input" id="fAlertGB" value="15" required></div>
+                <div class="form-row"><label>حد التنبيه (أيام)</label><input type="number" step="1" class="form-input" id="fAlertDays" value="5" required></div>
+            </div>
             <button type="submit" class="btn-ctrl red" style="width:100%;">حفظ</button>
         </form>
     </div>
@@ -409,21 +413,56 @@
         renderSettings();
     }
 
+    function parseExpiryDate(l) {
+        const raw = l.expiryDate || l.endDate || "";
+        if (!raw) return null;
+        const m = String(raw).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+        const d = new Date(raw);
+        return Number.isNaN(d.getTime()) ? null : d;
+    }
+
     function liveBalance(l) {
+        if (typeof l.remainingGB === "number" && !Number.isNaN(l.remainingGB)) {
+            return Math.max(0, Number(l.remainingGB));
+        }
         const base = Number(l.baseBalance ?? l.balance ?? 0);
         const daily = Number(l.dailyManual ?? 0);
         const lastSync = Number(l.lastSyncTime ?? Date.now());
         return Math.max(0, base - (Math.max(0, (Date.now() - lastSync) / 86400000) * daily));
     }
+
     function daysLeft(l) {
-        if (!l.expiryDate) return 999;
-        return Math.ceil((new Date(l.expiryDate + "T23:59:59").getTime() - Date.now()) / 86400000);
+        if (typeof l.daysRemaining === "number" && !Number.isNaN(l.daysRemaining)) {
+            return Math.max(0, Math.floor(Number(l.daysRemaining)));
+        }
+        const exp = parseExpiryDate(l);
+        if (!exp) return 999;
+        const now = new Date();
+        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        const expStart = new Date(exp.getFullYear(), exp.getMonth(), exp.getDate()).getTime();
+        return Math.max(0, Math.floor((expStart - todayStart) / 86400000));
     }
-    function formatShortExpiry(exp) {
+
+    function formatShortExpiry(l) {
+        const exp = parseExpiryDate(l);
         if (!exp) return "--";
-        const parts = String(exp).split("-");
-        return parts.length === 3 ? `${parts[2]}/${parts[1]}` : exp;
+        const dd = String(exp.getDate()).padStart(2, "0");
+        const mm = String(exp.getMonth() + 1).padStart(2, "0");
+        return `${dd}/${mm}`;
     }
+
+    function isExpiredLine(l, bal, days) {
+        return Boolean(l.isExpired) || bal <= 0 || days <= 0;
+    }
+
+    function isWarningLine(l, bal, days) {
+        if (isExpiredLine(l, bal, days)) return false;
+        const gbA = Number(l.alertGB ?? 15);
+        const dayA = Number(l.alertDays ?? 5);
+        return Boolean(l.mainPackageExpired) || bal <= gbA || days <= dayA;
+    }
+
     function logAction(name, note) {
         historyLog.unshift({ name, note, at: new Date().toLocaleString("ar-EG") });
         historyLog = historyLog.slice(0, 100);
@@ -467,24 +506,21 @@
         const lastSent = Number(localStorage.getItem("we_tg_last_manual_send") || "0");
         if (Date.now() - lastSent < 60000) return false;
 
-        const enriched = lines.map((l) => ({
-            l,
-            bal: liveBalance(l),
-            days: daysLeft(l),
-            gbA: Number(l.alertGB ?? 15),
-            dayA: Number(l.alertDays ?? 5),
-        }));
-        const bad = enriched.filter((x) => x.bal <= 0 || x.days <= 0).length;
-        const warn = enriched.filter((x) => x.bal > 0 && x.days > 0 && (x.bal <= x.gbA || x.days <= x.dayA)).length;
+        const enriched = lines.map((l) => {
+            const bal = liveBalance(l);
+            const days = daysLeft(l);
+            return { l, bal, days, bad: isExpiredLine(l, bal, days), warn: isWarningLine(l, bal, days) };
+        });
+        const bad = enriched.filter(x => x.bad).length;
+        const warn = enriched.filter(x => x.warn).length;
         const ok = Math.max(0, lines.length - bad - warn);
 
         const urgentLines = enriched
-            .filter((x) => x.bal <= x.gbA || x.days <= x.dayA)
+            .filter(x => x.bad || x.warn)
             .slice(0, 10)
-            .map((x) => `• ${x.l.name || x.l.weServiceNumber || "خط"} (${x.l.weServiceNumber || "-"}): ${x.bal.toFixed(2)} GB | باقي ${x.days < 999 ? x.days : "-"} يوم`);
+            .map(x => `• ${x.l.name || x.l.weServiceNumber || "خط"} (${x.l.weServiceNumber || "-"}): ${x.bal.toFixed(2)} GB | باقي ${x.days < 999 ? x.days : "-"} يوم`);
 
         const timeStr = new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
-
         const text = [
             "📡 *مزامنة يدوية - ميجا نت*",
             `🕒 الوقت: ${timeStr}`,
@@ -567,7 +603,7 @@
                     <div class="search-result-sub">
                         <span>${l.name || ""}</span>
                         <span class="mono">GB ${bal.toFixed(2)}</span>
-                        <span class="mono">ينتهي ${formatShortExpiry(l.expiryDate)}</span>
+                        <span class="mono">ينتهي ${formatShortExpiry(l)}</span>
                     </div>
                 </div>
                 <span class="pill-gb mono">${l.weServiceNumber || ""}</span>
@@ -579,12 +615,13 @@
         const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
         renderSearchResults(q);
 
-        const enriched = lines.map((l, idx) => ({
-            l, idx, bal: liveBalance(l), days: daysLeft(l),
-            gbA: Number(l.alertGB ?? 15), dayA: Number(l.alertDays ?? 5)
-        }));
-        const bad = enriched.filter(x => x.bal <= 0 || x.days <= 0).length;
-        const warn = enriched.filter(x => x.bal > 0 && x.days > 0 && (x.bal <= x.gbA || x.days <= x.dayA)).length;
+        const enriched = lines.map((l, idx) => {
+            const bal = liveBalance(l);
+            const days = daysLeft(l);
+            return { l, idx, bal, days, bad: isExpiredLine(l, bal, days), warn: isWarningLine(l, bal, days) };
+        });
+        const bad = enriched.filter(x => x.bad).length;
+        const warn = enriched.filter(x => x.warn).length;
         const ok = Math.max(0, lines.length - bad - warn);
 
         document.getElementById("totalChip").textContent = `${lines.length} خط`;
@@ -592,14 +629,14 @@
         document.getElementById("countWarn").textContent = warn;
         document.getElementById("countOk").textContent = ok;
 
-        let list = enriched.filter(x => x.bal <= x.gbA || x.days <= x.dayA);
-        if (filterMode === "bad") list = enriched.filter(x => x.bal <= 0 || x.days <= 0);
-        if (filterMode === "warn") list = enriched.filter(x => x.bal > 0 && x.days > 0 && (x.bal <= x.gbA || x.days <= x.dayA));
+        let list = enriched.filter(x => x.bad || x.warn);
+        if (filterMode === "bad") list = enriched.filter(x => x.bad);
+        if (filterMode === "warn") list = enriched.filter(x => x.warn);
         if (q) list = list.filter(x => `${x.l.name || ""} ${x.l.weServiceNumber || ""}`.toLowerCase().includes(q));
 
         document.getElementById("urgentBadge").textContent = `${list.length} خط`;
         document.getElementById("urgentList").innerHTML = list.length ? list.map(x => `
-            <div class="alert-row ${x.bal <= 0 || x.days <= 0 ? "bad" : ""}" onclick="selectedIdx=${x.idx}; openSettingsScreen();">
+            <div class="alert-row ${x.bad ? "bad" : ""}" onclick="selectedIdx=${x.idx}; openSettingsScreen();">
                 <div class="alert-pills">
                     <span class="pill-days mono">باقي ${x.days < 999 ? x.days : "-"} يوم</span>
                     <span class="pill-gb mono">${x.bal.toFixed(2)} GB</span>
@@ -615,11 +652,14 @@
     function renderSettings() {
         const l = lines[selectedIdx];
         document.getElementById("ctrlTotal").textContent = lines.length;
-        const alerts = lines.map((x, i) => ({ x, i, bal: liveBalance(x), days: daysLeft(x) }))
-            .filter(o => o.bal <= Number(o.x.alertGB ?? 15) || o.days <= Number(o.x.alertDays ?? 5));
+        const alerts = lines.map((x, i) => {
+            const bal = liveBalance(x);
+            const days = daysLeft(x);
+            return { x, i, bal, days, bad: isExpiredLine(x, bal, days), warn: isWarningLine(x, bal, days) };
+        }).filter(o => o.bad || o.warn);
         document.getElementById("ctrlAlertsCount").textContent = `${alerts.length} خطوط`;
         document.getElementById("ctrlAlertsList").innerHTML = alerts.map(o => `
-            <div class="alert-row ${o.bal <= 0 ? "bad" : ""}" onclick="selectedIdx=${o.i}; renderSettings();">
+            <div class="alert-row ${o.bad ? "bad" : ""}" onclick="selectedIdx=${o.i}; renderSettings();">
                 <span class="pill-days mono">رصيد (${o.bal.toFixed(1)})</span>
                 <strong class="mono">${o.x.weServiceNumber || o.x.name || "خط"}</strong>
             </div>
@@ -639,7 +679,7 @@
         document.getElementById("heroBar").style.width = `${pct}%`;
         document.getElementById("heroPkg").textContent = `الباقة: ${pkg} GB`;
         document.getElementById("heroDaily").textContent = `السحب: ${Number(l.dailyManual ?? 0)} GB/يوم`;
-        document.getElementById("heroExp").textContent = `الانتهاء: ${l.expiryDate || "--"}`;
+        document.getElementById("heroExp").textContent = `الانتهاء: ${l.expiryDate || l.endDate || "--"}`;
         document.getElementById("btnPaid").style.background = l.isPaid ? "var(--accent-gradient)" : "";
         document.getElementById("btnPaid").style.color = l.isPaid ? "#ffffff" : "";
     }
@@ -789,10 +829,15 @@
             const l = lines[idx];
             document.getElementById("lineModalTitle").textContent = "تعديل خط";
             fName.value = l.name || ""; fPhone.value = l.weServiceNumber || ""; fAddress.value = l.address || "";
-            fBalance.value = liveBalance(l).toFixed(2); fDaily.value = l.dailyManual ?? 0; fPkg.value = l.monthlyPackage ?? 250; fExp.value = l.expiryDate || "";
+            fBalance.value = liveBalance(l).toFixed(2); fDaily.value = l.dailyManual ?? 0; fPkg.value = l.monthlyPackage ?? 250;
+            fExp.value = l.expiryDate || l.endDate || "";
+            fAlertGB.value = l.alertGB ?? 15; fAlertDays.value = l.alertDays ?? 5;
         } else {
             document.getElementById("lineModalTitle").textContent = "إضافة خط";
-            fName.value = ""; fPhone.value = ""; fAddress.value = ""; fBalance.value = "250"; fDaily.value = "5"; fPkg.value = "250"; fExp.value = "";
+            fName.value = ""; fPhone.value = ""; fAddress.value = "";
+            fBalance.value = "250"; fDaily.value = "5"; fPkg.value = "250";
+            fExp.value = "";
+            fAlertGB.value = "15"; fAlertDays.value = "5";
         }
         document.getElementById("lineModal").classList.add("active");
     }
@@ -802,7 +847,8 @@
         const payload = {
             name: fName.value.trim(), weServiceNumber: fPhone.value.trim(), address: fAddress.value.trim(),
             baseBalance: Number(fBalance.value), dailyManual: Number(fDaily.value), monthlyPackage: Number(fPkg.value),
-            expiryDate: fExp.value, lastSyncTime: Date.now()
+            expiryDate: fExp.value, alertGB: Number(fAlertGB.value ?? 15), alertDays: Number(fAlertDays.value ?? 5),
+            lastSyncTime: Date.now()
         };
         if (idx >= 0) await patchSelected(payload);
         else { await fetch(`${dbUrl}/net_tracker_data.json`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }); await fetchData(); }
