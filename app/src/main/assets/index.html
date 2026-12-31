@@ -113,14 +113,14 @@
         .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
         .stat-card {
             background: var(--surface-card); border: 1.5px solid rgba(255,255,255,0.08);
-            border-radius: var(--radius-md); padding: 14px 10px; text-align: center; cursor: pointer;
+            border-radius: var(--radius-md); padding: 14px 8px; text-align: center; cursor: pointer;
         }
         .stat-card.active { border-color: #ef4444; box-shadow: 0 0 0 1px rgba(239,68,68,0.25); }
         .stat-card .num { font-size: 24px; font-weight: 900; line-height: 1.1; }
-        .stat-card .lbl { font-size: 12px; color: var(--text-secondary); font-weight: 700; margin-top: 4px; }
+        .stat-card .lbl { font-size: 11.5px; color: var(--text-secondary); font-weight: 700; margin-top: 4px; }
         .stat-card.ok .num { color: #22c55e; }
-        .stat-card.warn .num { color: #fbbf24; }
-        .stat-card.bad .num { color: #f87171; }
+        .stat-card.gb .num { color: #f87171; }
+        .stat-card.days .num { color: #fbbf24; }
 
         .section-card {
             background: var(--surface-card); border: 1.5px solid var(--border);
@@ -258,24 +258,24 @@
         </div>
 
         <div class="stats-grid">
-            <div class="stat-card bad" id="statBad" onclick="setFilter('bad')">
-                <div class="num mono" id="countBad">0</div>
-                <div class="lbl">منتهية</div>
-            </div>
-            <div class="stat-card warn" id="statWarn" onclick="setFilter('warn')">
-                <div class="num mono" id="countWarn">0</div>
-                <div class="lbl">قربت تخلص</div>
-            </div>
             <div class="stat-card ok active" id="statAll" onclick="setFilter('all')">
                 <div class="num mono" id="countOk">0</div>
                 <div class="lbl">فعالة</div>
+            </div>
+            <div class="stat-card gb" id="statGb" onclick="setFilter('gb')">
+                <div class="num mono" id="countGb">0</div>
+                <div class="lbl">قرب يخلص جيجات</div>
+            </div>
+            <div class="stat-card days" id="statDays" onclick="setFilter('days')">
+                <div class="num mono" id="countDays">0</div>
+                <div class="lbl">قرب يخلص أيام</div>
             </div>
         </div>
 
         <section class="section-card">
             <div class="section-head">
                 <span class="badge-count mono" id="urgentBadge">0 خط</span>
-                <div class="section-title"><span>قربت تخلص</span><i class="fa-solid fa-bolt"></i></div>
+                <div class="section-title"><span id="urgentSectionTitle">قربت تخلص</span><i class="fa-solid fa-bolt"></i></div>
             </div>
             <div class="alert-list" id="urgentList"></div>
         </section>
@@ -467,12 +467,24 @@
         return Boolean(l.isExpired) || bal <= 0 || days <= 0;
     }
 
+    function isGbUrgent(l, bal) {
+        if (bal <= 0) return true;
+        if (Boolean(l.isPaid)) return false;
+        const gbA = Number(l.alertGB ?? 15);
+        return Boolean(l.mainPackageExpired) || bal <= gbA;
+    }
+
+    function isDaysUrgent(l, days) {
+        if (days <= 0) return true;
+        if (Boolean(l.isPaid)) return false;
+        const dayA = Number(l.alertDays ?? 5);
+        return days < 999 && days <= dayA;
+    }
+
     function isWarningLine(l, bal, days) {
         if (isExpiredLine(l, bal, days)) return false;
         if (Boolean(l.isPaid)) return false;
-        const gbA = Number(l.alertGB ?? 15);
-        const dayA = Number(l.alertDays ?? 5);
-        return Boolean(l.mainPackageExpired) || bal <= gbA || days <= dayA;
+        return isGbUrgent(l, bal) || isDaysUrgent(l, days);
     }
 
     function logAction(name, note) {
@@ -521,25 +533,28 @@
         const enriched = lines.map((l) => {
             const bal = liveBalance(l);
             const days = daysLeft(l);
-            return { l, bal, days, bad: isExpiredLine(l, bal, days), warn: isWarningLine(l, bal, days) };
+            return {
+                l, bal, days,
+                bad: isExpiredLine(l, bal, days),
+                warn: isWarningLine(l, bal, days),
+                gbUrgent: isGbUrgent(l, bal),
+                daysUrgent: isDaysUrgent(l, days),
+            };
         });
-        const bad = enriched.filter(x => x.bad).length;
-        const warn = enriched.filter(x => x.warn).length;
-        const ok = Math.max(0, lines.length - bad - warn);
-
-        const urgentLines = enriched
-            .filter(x => x.bad || x.warn)
-            .slice(0, 10)
-            .map(x => `• ${x.l.name || x.l.weServiceNumber || "خط"} (${x.l.weServiceNumber || "-"}): ${x.bal.toFixed(2)} GB | باقي ${x.days < 999 ? x.days : "-"} يوم`);
+        const gbCount = enriched.filter(x => x.gbUrgent).length;
+        const daysCount = enriched.filter(x => x.daysUrgent).length;
+        const urgentTotal = enriched.filter(x => x.bad || x.warn).length;
 
         const timeStr = new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
         const text = [
             "📡 *مزامنة يدوية - ميجا نت*",
             `🕒 الوقت: ${timeStr}`,
-            `📊 الإجمالي: ${lines.length} | فعالة: ${ok} | قربت تخلص: ${warn} | منتهية: ${bad}`,
+            `✅ تم تحديث ${lines.length} خط.`,
+            `⚠️ أوشكت على الانتهاء: ${urgentTotal}`,
+            `• انتهاء الجيجات: ${gbCount}`,
+            `• انتهاء الاشتراك (الأيام): ${daysCount}`,
             triggeredNative ? "⚙️ المصدر: خدمة الأندرويد + السيرفر" : "☁️ المصدر: تحديث السيرفر",
-            urgentLines.length ? `\n⚠️ *خطوط تحتاج متابعة:*\n${urgentLines.join("\n")}` : "",
-        ].filter(Boolean).join("\n");
+        ].join("\n");
 
         try {
             const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
@@ -592,7 +607,9 @@
 
     function setFilter(mode) {
         filterMode = mode;
-        ["all", "warn", "bad"].forEach(m => document.getElementById("stat" + m[0].toUpperCase() + m.slice(1)).classList.toggle("active", m === mode));
+        document.getElementById("statAll").classList.toggle("active", mode === "all");
+        document.getElementById("statGb").classList.toggle("active", mode === "gb");
+        document.getElementById("statDays").classList.toggle("active", mode === "days");
         renderHome();
     }
 
@@ -631,22 +648,35 @@
         const enriched = lines.map((l, idx) => {
             const bal = liveBalance(l);
             const days = daysLeft(l);
-            return { l, idx, bal, days, bad: isExpiredLine(l, bal, days), warn: isWarningLine(l, bal, days) };
+            return {
+                l, idx, bal, days,
+                bad: isExpiredLine(l, bal, days),
+                warn: isWarningLine(l, bal, days),
+                gbUrgent: isGbUrgent(l, bal),
+                daysUrgent: isDaysUrgent(l, days),
+            };
         });
-        const bad = enriched.filter(x => x.bad).length;
-        const warn = enriched.filter(x => x.warn).length;
-        const ok = Math.max(0, lines.length - bad - warn);
+        const gbCount = enriched.filter(x => x.gbUrgent).length;
+        const daysCount = enriched.filter(x => x.daysUrgent).length;
+        const activeCount = lines.length;
 
         document.getElementById("totalChip").textContent = `${lines.length} خط`;
-        document.getElementById("countBad").textContent = bad;
-        document.getElementById("countWarn").textContent = warn;
-        document.getElementById("countOk").textContent = ok;
+        document.getElementById("countOk").textContent = activeCount;
+        document.getElementById("countGb").textContent = gbCount;
+        document.getElementById("countDays").textContent = daysCount;
 
         let list = enriched.filter(x => x.bad || x.warn);
-        if (filterMode === "bad") list = enriched.filter(x => x.bad);
-        if (filterMode === "warn") list = enriched.filter(x => x.warn);
+        let sectionTitle = "قربت تخلص";
+        if (filterMode === "gb") {
+            list = enriched.filter(x => x.gbUrgent);
+            sectionTitle = "قرب يخلص جيجات";
+        } else if (filterMode === "days") {
+            list = enriched.filter(x => x.daysUrgent);
+            sectionTitle = "قرب يخلص أيام";
+        }
         if (q) list = list.filter(x => `${x.l.name || ""} ${x.l.weServiceNumber || ""} ${x.l.address || ""}`.toLowerCase().includes(q));
 
+        document.getElementById("urgentSectionTitle").textContent = sectionTitle;
         document.getElementById("urgentBadge").textContent = `${list.length} خط`;
         document.getElementById("urgentList").innerHTML = list.length ? list.map(x => {
             const place = (x.l.address || "").trim();
