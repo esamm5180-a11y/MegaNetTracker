@@ -459,6 +459,63 @@ class WeSyncService : Service() {
         }
     }
 
+    private fun countUrgentLinesOnly(): Int {
+        var count = 0
+        val nowMs = System.currentTimeMillis()
+        val calToday = Calendar.getInstance().apply {
+            timeInMillis = nowMs
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val todayStartMs = calToday.timeInMillis
+
+        for (i in 0 until firebaseItems.length()) {
+            val item = firebaseItems.optJSONObject(i) ?: continue
+            val dailyManual = item.optDouble("dailyManual", 0.0)
+            val lastSync = item.optLong("lastSyncTime", nowMs)
+
+            val baseBalance = if (item.has("remainingGB") && !item.isNull("remainingGB")) {
+                item.optDouble("remainingGB", 0.0)
+            } else {
+                val base = item.optDouble("baseBalance", item.optDouble("balance", 0.0))
+                val elapsedDays = max(0.0, (nowMs - lastSync) / 86_400_000.0)
+                max(0.0, base - (elapsedDays * dailyManual))
+            }
+
+            val alertGb = item.optDouble("alertGB", 15.0)
+            val alertDays = item.optInt("alertDays", 5)
+
+            val daysRemaining = if (item.has("daysRemaining") && !item.isNull("daysRemaining")) {
+                item.optInt("daysRemaining", 999)
+            } else {
+                val expStr = item.optString("expiryDate").ifEmpty { item.optString("endDate") }.trim()
+                val match = Regex("""(\d{4})[-/](\d{1,2})[-/](\d{1,2})""").find(expStr)
+                if (match != null) {
+                    val (y, m, d) = match.destructured
+                    val calExp = Calendar.getInstance().apply {
+                        set(y.toInt(), m.toInt() - 1, d.toInt(), 0, 0, 0)
+                        set(Calendar.MILLISECOND, 0)
+                    }
+                    max(0, ((calExp.timeInMillis - todayStartMs) / 86_400_000L).toInt())
+                } else {
+                    999
+                }
+            }
+
+            val isExpired = item.optBoolean("isExpired", false) || baseBalance <= 0.0 || daysRemaining <= 0
+            val isWarning = item.optBoolean("mainPackageExpired", false) ||
+                baseBalance <= alertGb ||
+                daysRemaining <= alertDays
+
+            if (isExpired || isWarning) {
+                count++
+            }
+        }
+        return count
+    }
+
     private fun pushReportToWebView(reportJsonStr: String) {
         val activity = MainActivity.activeActivity ?: return
         activity.runOnUiThread {
@@ -522,10 +579,11 @@ class WeSyncService : Service() {
             }
 
             thread {
+                val urgentCount = countUrgentLinesOnly()
                 val tgMsg = if (updatedCount > 0) {
-                    "📊 <b>تقرير مزامنة وصلة تك (كل 30 دقيقة)</b>\n✅ تم تحديث: <b>$updatedCount</b> خط\n🕒 $formattedTime"
+                    "✅ تم تحديث $updatedCount خط.\n⚠️ عدد الخطوط التي على وشك الانتهاء: $urgentCount."
                 } else {
-                    "⚠️ <b>فحص وصلة تك (يدوي)</b>\nلم يتم استخراج خطوط جديدة (المرحلة: $currentStage)\n🕒 $formattedTime"
+                    "⚠️ لم يتم تحديث خطوط جديدة."
                 }
                 sendTelegram(tgMsg)
                 stopForeground(STOP_FOREGROUND_REMOVE)
