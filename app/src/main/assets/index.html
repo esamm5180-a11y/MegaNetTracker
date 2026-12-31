@@ -149,6 +149,17 @@
             background: var(--surface-card); color: #fff; border: 1px solid var(--border);
             padding: 4px 10px; border-radius: 10px; font-size: 12px; font-weight: 800;
         }
+        .alert-title-row { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+        .place-tag {
+            background: rgba(239, 68, 68, 0.14);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            padding: 1px 7px;
+            border-radius: 7px;
+            font-size: 10.5px;
+            font-weight: 800;
+            line-height: 1.4;
+        }
         .alert-name { font-size: 15px; font-weight: 900; text-align: right; }
         .alert-num { font-size: 12px; color: var(--text-secondary); text-align: right; }
 
@@ -602,6 +613,7 @@
                     <div class="search-result-main mono">${l.weServiceNumber || l.name || "خط"}</div>
                     <div class="search-result-sub">
                         <span>${l.name || ""}</span>
+                        ${l.address ? `<span class="place-tag">${l.address}</span>` : ""}
                         <span class="mono">GB ${bal.toFixed(2)}</span>
                         <span class="mono">ينتهي ${formatShortExpiry(l)}</span>
                     </div>
@@ -632,21 +644,29 @@
         let list = enriched.filter(x => x.bad || x.warn);
         if (filterMode === "bad") list = enriched.filter(x => x.bad);
         if (filterMode === "warn") list = enriched.filter(x => x.warn);
-        if (q) list = list.filter(x => `${x.l.name || ""} ${x.l.weServiceNumber || ""}`.toLowerCase().includes(q));
+        if (q) list = list.filter(x => `${x.l.name || ""} ${x.l.weServiceNumber || ""} ${x.l.address || ""}`.toLowerCase().includes(q));
 
         document.getElementById("urgentBadge").textContent = `${list.length} خط`;
-        document.getElementById("urgentList").innerHTML = list.length ? list.map(x => `
+        document.getElementById("urgentList").innerHTML = list.length ? list.map(x => {
+            const place = (x.l.address || "").trim();
+            const title = (x.l.name || x.l.weServiceNumber || "خط").trim();
+            const showPlace = place && place !== title;
+            return `
             <div class="alert-row ${x.bad ? "bad" : ""}" onclick="selectedIdx=${x.idx}; openSettingsScreen();">
                 <div class="alert-pills">
                     <span class="pill-days mono">باقي ${x.days < 999 ? x.days : "-"} يوم</span>
                     <span class="pill-gb mono">${x.bal.toFixed(2)} GB</span>
                 </div>
                 <div>
-                    <div class="alert-name">${x.l.name || x.l.weServiceNumber || "خط"}</div>
+                    <div class="alert-title-row">
+                        ${showPlace ? `<span class="place-tag">${place}</span>` : ""}
+                        <span class="alert-name">${title}</span>
+                    </div>
                     <div class="alert-num mono">${x.l.weServiceNumber || ""}</div>
                 </div>
             </div>
-        `).join("") : `<div style="color:var(--text-secondary);font-size:12.5px;text-align:center;padding:8px;">لا توجد خطوط مطابقة</div>`;
+        `;
+        }).join("") : `<div style="color:var(--text-secondary);font-size:12.5px;text-align:center;padding:8px;">لا توجد خطوط مطابقة</div>`;
     }
 
     function renderSettings() {
@@ -661,7 +681,10 @@
         document.getElementById("ctrlAlertsList").innerHTML = alerts.map(o => `
             <div class="alert-row ${o.bad ? "bad" : ""}" onclick="selectedIdx=${o.i}; renderSettings();">
                 <span class="pill-days mono">رصيد (${o.bal.toFixed(1)})</span>
-                <strong class="mono">${o.x.weServiceNumber || o.x.name || "خط"}</strong>
+                <div class="alert-title-row">
+                    ${o.x.address ? `<span class="place-tag">${o.x.address}</span>` : ""}
+                    <strong class="mono">${o.x.weServiceNumber || o.x.name || "خط"}</strong>
+                </div>
             </div>
         `).join("") || `<div style="color:var(--text-secondary);font-size:12px;">لا توجد تنبيهات</div>`;
 
@@ -709,8 +732,11 @@
             <div class="alert-row ${i === selectedIdx ? "bad" : ""}" onclick="selectedIdx=${i}; renderSettings(); closeModal('infoModal'); toast('تم اختيار ${l.name || l.weServiceNumber}');">
                 <span class="pill-gb mono">${liveBalance(l).toFixed(1)} GB</span>
                 <div>
-                    <strong>${l.name || l.weServiceNumber}</strong>
-                    <div class="mono" style="font-size:11px;color:var(--text-secondary)">${l.weServiceNumber || ""} ${l.address ? "• " + l.address : ""}</div>
+                    <div class="alert-title-row">
+                        ${l.address ? `<span class="place-tag">${l.address}</span>` : ""}
+                        <strong>${l.name || l.weServiceNumber}</strong>
+                    </div>
+                    <div class="mono" style="font-size:11px;color:var(--text-secondary)">${l.weServiceNumber || ""}</div>
                 </div>
             </div>
         `).join("") : `<div style="color:var(--text-secondary);text-align:center;padding:10px;">لا توجد نتائج مطابقة</div>`;
