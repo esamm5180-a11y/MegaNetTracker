@@ -459,8 +459,11 @@ class WeSyncService : Service() {
         }
     }
 
-    private fun countUrgentLinesOnly(): Int {
-        var count = 0
+    private fun countUrgentBreakdown(): Triple<Int, Int, Int> {
+        var dataCount = 0
+        var daysCount = 0
+        var totalCount = 0
+
         val nowMs = System.currentTimeMillis()
         val calToday = Calendar.getInstance().apply {
             timeInMillis = nowMs
@@ -473,10 +476,12 @@ class WeSyncService : Service() {
 
         for (i in 0 until firebaseItems.length()) {
             val item = firebaseItems.optJSONObject(i) ?: continue
+            val isPaid = item.optBoolean("isPaid", false)
+
             val dailyManual = item.optDouble("dailyManual", 0.0)
             val lastSync = item.optLong("lastSyncTime", nowMs)
 
-            val baseBalance = if (item.has("remainingGB") && !item.isNull("remainingGB")) {
+            val remainingGb = if (item.has("remainingGB") && !item.isNull("remainingGB")) {
                 item.optDouble("remainingGB", 0.0)
             } else {
                 val base = item.optDouble("baseBalance", item.optDouble("balance", 0.0))
@@ -506,19 +511,20 @@ class WeSyncService : Service() {
                 }
             }
 
-            val isPaid = item.optBoolean("isPaid", false)
-            val isExpired = item.optBoolean("isExpired", false) || baseBalance <= 0.0 || daysRemaining <= 0
-            val isWarning = !isPaid && (
-                item.optBoolean("mainPackageExpired", false) ||
-                baseBalance <= alertGb ||
-                daysRemaining <= alertDays
+            val isExpired = item.optBoolean("isExpired", false) || remainingGb <= 0.0 || daysRemaining <= 0
+            val isDataUrgent = remainingGb <= 0.0 || (
+                !isPaid && (item.optBoolean("mainPackageExpired", false) || remainingGb <= alertGb)
+            )
+            val isDaysUrgent = daysRemaining <= 0 || (
+                !isPaid && daysRemaining < 999 && daysRemaining <= alertDays
             )
 
-            if (isExpired || isWarning) {
-                count++
-            }
+            if (isDataUrgent) dataCount++
+            if (isDaysUrgent) daysCount++
+            if (isExpired || isDataUrgent || isDaysUrgent) totalCount++
         }
-        return count
+
+        return Triple(dataCount, daysCount, totalCount)
     }
 
     private fun pushReportToWebView(reportJsonStr: String) {
@@ -584,9 +590,12 @@ class WeSyncService : Service() {
             }
 
             thread {
-                val urgentCount = countUrgentLinesOnly()
+                val (dataUrgent, daysUrgent, totalUrgent) = countUrgentBreakdown()
                 val tgMsg = if (updatedCount > 0) {
-                    "✅ تم تحديث $updatedCount خط.\n⚠️ عدد الخطوط التي على وشك الانتهاء: $urgentCount."
+                    "✅ تم تحديث $updatedCount خط.\n" +
+                        "⚠️ أوشكت على الانتهاء: $totalUrgent\n" +
+                        "• انتهاء الجيجات: $dataUrgent\n" +
+                        "• انتهاء الاشتراك (الأيام): $daysUrgent"
                 } else {
                     "⚠️ لم يتم تحديث خطوط جديدة."
                 }
