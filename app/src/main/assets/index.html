@@ -469,6 +469,7 @@
 
     function isWarningLine(l, bal, days) {
         if (isExpiredLine(l, bal, days)) return false;
+        if (Boolean(l.isPaid)) return false;
         const gbA = Number(l.alertGB ?? 15);
         const dayA = Number(l.alertDays ?? 5);
         return Boolean(l.mainPackageExpired) || bal <= gbA || days <= dayA;
@@ -839,7 +840,15 @@
         const l = lines[selectedIdx]; if (!l) return;
         const pkg = Number(l.monthlyPackage ?? 250);
         const exp = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
-        await patchSelected({ baseBalance: pkg, lastSyncTime: Date.now(), expiryDate: exp, isPaid: false });
+        await patchSelected({
+            baseBalance: pkg,
+            lastSyncTime: Date.now(),
+            expiryDate: exp,
+            daysRemaining: 30,
+            isExpired: false,
+            mainPackageExpired: false,
+            isPaid: true
+        });
         logAction(l.name || l.weServiceNumber, "تجديد مبكر"); toast("تم التجديد");
     }
     async function togglePaid() { const l = lines[selectedIdx]; if (!l) return; await patchSelected({ isPaid: !Boolean(l.isPaid) }); toast("تم التحديث"); }
