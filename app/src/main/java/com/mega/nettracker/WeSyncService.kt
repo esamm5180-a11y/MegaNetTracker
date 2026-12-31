@@ -489,9 +489,7 @@ class WeSyncService : Service() {
                 max(0.0, base - (elapsedDays * dailyManual))
             }
 
-            val monthlyPkg = item.optDouble("monthlyPackage", 250.0)
-            val rawAlertGb = item.optDouble("alertGB", 15.0)
-            val alertGb = if (rawAlertGb > max(200.0, monthlyPkg * 1.5)) 15.0 else rawAlertGb
+            val alertGb = item.optDouble("alertGB", 15.0)
             val alertDays = item.optInt("alertDays", 5)
 
             val daysRemaining = if (item.has("daysRemaining") && !item.isNull("daysRemaining")) {
@@ -518,10 +516,11 @@ class WeSyncService : Service() {
             val isDaysUrgent = daysRemaining <= 0 || (
                 !isPaid && daysRemaining < 999 && daysRemaining <= alertDays
             )
+            val isWarning = !isPaid && (item.optBoolean("mainPackageExpired", false) || isDataUrgent || isDaysUrgent)
 
             if (isDataUrgent) dataCount++
             if (isDaysUrgent) daysCount++
-            if (isExpired || isDataUrgent || isDaysUrgent) totalCount++
+            if (isExpired || isWarning) totalCount++
         }
 
         return Triple(dataCount, daysCount, totalCount)
