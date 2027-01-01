@@ -509,18 +509,13 @@ class WeSyncService : Service() {
                 }
             }
 
+            val isGbUrgent = remainingGb <= 0.0 || item.optBoolean("mainPackageExpired", false) || remainingGb <= alertGb
+            val isDaysUrgent = daysRemaining <= 0 || (!isPaid && daysRemaining < 999 && daysRemaining <= alertDays)
             val isExpired = item.optBoolean("isExpired", false) || remainingGb <= 0.0 || daysRemaining <= 0
-            val isDataUrgent = remainingGb <= 0.0 || (
-                !isPaid && (item.optBoolean("mainPackageExpired", false) || remainingGb <= alertGb)
-            )
-            val isDaysUrgent = daysRemaining <= 0 || (
-                !isPaid && daysRemaining < 999 && daysRemaining <= alertDays
-            )
-            val isWarning = !isPaid && (item.optBoolean("mainPackageExpired", false) || isDataUrgent || isDaysUrgent)
 
-            if (isDataUrgent) dataCount++
+            if (isGbUrgent) dataCount++
             if (isDaysUrgent) daysCount++
-            if (isExpired || isWarning) totalCount++
+            if (isExpired || isGbUrgent || isDaysUrgent) totalCount++
         }
 
         return Triple(dataCount, daysCount, totalCount)
