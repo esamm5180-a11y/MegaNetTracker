@@ -264,11 +264,11 @@
             </div>
             <div class="stat-card gb" id="statGb" onclick="setFilter('gb')">
                 <div class="num mono" id="countGb">0</div>
-                <div class="lbl">قرب يخلص جيجات</div>
+                <div class="lbl">تنبيه حد الجيجات</div>
             </div>
             <div class="stat-card days" id="statDays" onclick="setFilter('days')">
                 <div class="num mono" id="countDays">0</div>
-                <div class="lbl">قرب يخلص أيام</div>
+                <div class="lbl">تنبيه حد الأيام</div>
             </div>
         </div>
 
@@ -380,8 +380,8 @@
                 <div class="form-row"><label>تاريخ الانتهاء</label><input type="date" class="form-input" id="fExp" required></div>
             </div>
             <div class="grid-2">
-                <div class="form-row"><label>حد التنبيه (GB)</label><input type="number" step="any" class="form-input" id="fAlertGB" value="15" required></div>
-                <div class="form-row"><label>حد التنبيه (أيام)</label><input type="number" step="1" class="form-input" id="fAlertDays" value="5" required></div>
+                <div class="form-row"><label>تنبيه حد الجيجات (GB)</label><input type="number" step="any" class="form-input" id="fAlertGB" value="15" required></div>
+                <div class="form-row"><label>تنبيه حد الأيام</label><input type="number" step="1" class="form-input" id="fAlertDays" value="5" required></div>
             </div>
             <button type="submit" class="btn-ctrl red" style="width:100%;">حفظ</button>
         </form>
@@ -463,15 +463,9 @@
         return `${dd}/${mm}`;
     }
 
-    function isExpiredLine(l, bal, days) {
-        return Boolean(l.isExpired) || bal <= 0 || days <= 0;
-    }
-
     function isGbUrgent(l, bal) {
-        if (bal <= 0) return true;
-        if (Boolean(l.isPaid)) return false;
         const gbA = Number(l.alertGB ?? 15);
-        return Boolean(l.mainPackageExpired) || bal <= gbA;
+        return bal <= 0 || Boolean(l.mainPackageExpired) || bal <= gbA;
     }
 
     function isDaysUrgent(l, days) {
@@ -481,9 +475,11 @@
         return days < 999 && days <= dayA;
     }
 
+    function isExpiredLine(l, bal, days) {
+        return Boolean(l.isExpired) || bal <= 0 || days <= 0;
+    }
+
     function isWarningLine(l, bal, days) {
-        if (isExpiredLine(l, bal, days)) return false;
-        if (Boolean(l.isPaid)) return false;
         return isGbUrgent(l, bal) || isDaysUrgent(l, days);
     }
 
@@ -551,8 +547,8 @@
             `🕒 الوقت: ${timeStr}`,
             `✅ تم تحديث ${lines.length} خط.`,
             `⚠️ أوشكت على الانتهاء: ${urgentTotal}`,
-            `• انتهاء الجيجات: ${gbCount}`,
-            `• انتهاء الاشتراك (الأيام): ${daysCount}`,
+            `• تنبيه حد الجيجات: ${gbCount}`,
+            `• تنبيه حد الأيام: ${daysCount}`,
             triggeredNative ? "⚙️ المصدر: خدمة الأندرويد + السيرفر" : "☁️ المصدر: تحديث السيرفر",
         ].join("\n");
 
@@ -669,10 +665,10 @@
         let sectionTitle = "قربت تخلص";
         if (filterMode === "gb") {
             list = enriched.filter(x => x.gbUrgent);
-            sectionTitle = "قرب يخلص جيجات";
+            sectionTitle = "تنبيه حد الجيجات";
         } else if (filterMode === "days") {
             list = enriched.filter(x => x.daysUrgent);
-            sectionTitle = "قرب يخلص أيام";
+            sectionTitle = "تنبيه حد الأيام";
         }
         if (q) list = list.filter(x => `${x.l.name || ""} ${x.l.weServiceNumber || ""} ${x.l.address || ""}`.toLowerCase().includes(q));
 
@@ -682,6 +678,10 @@
             const place = (x.l.address || "").trim();
             const title = (x.l.name || x.l.weServiceNumber || "خط").trim();
             const showPlace = place && place !== title;
+            const tags = [
+                x.gbUrgent ? `<span class="place-tag">جيجات</span>` : "",
+                x.daysUrgent ? `<span class="place-tag">أيام</span>` : "",
+            ].join("");
             return `
             <div class="alert-row ${x.bad ? "bad" : ""}" onclick="selectedIdx=${x.idx}; openSettingsScreen();">
                 <div class="alert-pills">
@@ -690,6 +690,7 @@
                 </div>
                 <div>
                     <div class="alert-title-row">
+                        ${tags}
                         ${showPlace ? `<span class="place-tag">${place}</span>` : ""}
                         <span class="alert-name">${title}</span>
                     </div>
